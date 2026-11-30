@@ -697,6 +697,7 @@ class BatchSetupMainTests(unittest.TestCase):
             c = json.load(f)
         if limit is not None:
             c['processingLimit'] = limit
+        c['timeStep'] = 15
         with open(self.cfg, 'w') as f:
             json.dump(c, f)
         imgs = ['i%d.png' % n for n in range(300)]
@@ -707,7 +708,7 @@ class BatchSetupMainTests(unittest.TestCase):
         return g.call_args[0][1], g.call_args[0][2]
 
     def test_main_applies_processing_limit_like_single_plant(self):
-        imgs, segs = self._limited_lists(2)       # 2 days * 24 * 4 = 192
+        imgs, segs = self._limited_lists(2)       # 2 days at 15 min = 192
         self.assertEqual((len(imgs), len(segs)), (192, 192))
 
     def test_main_no_limit_keeps_everything(self):

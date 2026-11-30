@@ -9,7 +9,7 @@ import os
 import sys
 
 from analysis.plantAnalysis import plantAnalysis
-from analysis.utils.configPrep import prepare_conf, set_plant
+from analysis.utils.configPrep import apply_processing_limit, prepare_conf, set_plant
 from analysis.utils.fileUtilities import getImages
 from analysis.utils.getROIandSeed import getPlateROIsAndSeeds
 
@@ -31,15 +31,6 @@ def run_batch(conf, plants, analyse=plantAnalysis):
             print(f"Plant {p['plant']} failed: {e}", file=sys.stderr)
             failed.append(p['plant'])
     return failed
-
-
-def apply_processing_limit(conf, images, seg_files):
-    """Slice the image lists exactly as plantAnalysis does (days * 24 * 4)."""
-    limit = conf.get('processingLimit')
-    if limit:
-        images = images[: limit * 24 * 4]
-        seg_files = seg_files[: limit * 24 * 4]
-    return images, seg_files
 
 
 def main(argv=None):

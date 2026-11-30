@@ -248,7 +248,7 @@ Heading **"Analysis and postprocessing parameters"**
 
 | Control | Default | Details |
 |---|---|---|
-| **Set processing limit** | 0 | Days of the timelapse to process. 0 = no limit |
+| **Set processing limit** | 0 | Days of the timelapse to process. 0 = no limit. The number of frames kept is worked out from the **Capture interval**, so set that to match your images |
 | **Capture interval** | 15 | Minutes between frames. Affects time axes and hour binning |
 | **Emergence distance** | 2 | mm. Distance from the main root at which a lateral root counts as emerged (used for lateral-root angle analysis) |
 | **Save Cropped Images** (checkbox) | off | Saves per-plant crops. Required for making growth timelapse videos |

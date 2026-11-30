@@ -1,3 +1,20 @@
+# Changes — 2026-11-30
+
+## Processing limit follows the capture interval
+
+- **Bug:** `setupPlantAnalysis` and Batch Analyze turned the processing limit (days) into
+  `days * 24 * 4` frames, which is only right at a 15-minute capture interval. Post-processing
+  already used the interval, so at shorter intervals tracking stopped early and the processed
+  data was padded with repeated values; at longer intervals extra days were tracked and then
+  trimmed.
+- **Fix:** both use `apply_processing_limit` (`analysis/utils/configPrep.py`):
+  `int(days * 24 * 60 / timeStep)` frames, the same count as `Limit`. A missing or `None`
+  limit now means "no limit" in Analyze Plant instead of raising.
+- Plants analysed with a limit at an interval other than 15 minutes should be re-analysed.
+- Tests: `python -m unittest test_processing_limit -v` from `singlePlantAnalysis/`.
+
+---
+
 # Changes — 2026-11-19
 
 ## Feature: Batch Analyze button (not a bug fix)

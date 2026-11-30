@@ -16,6 +16,7 @@ You should have received a copy of the GNU General Public License
 along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """
 
+from .utils.configPrep import apply_processing_limit
 from .utils.fileUtilities import createSaveFolder, getImages, saveMetadata
 from .utils.getROIandSeed import getROIandSeed
 from .imageUtils.seg import extract_root_segmentation, extract_skeleton
@@ -53,10 +54,7 @@ def setupPlantAnalysis(conf, replicate):
     image_paths, segmentation_paths = getImages(conf)
     
     # Limit the images loaded to the maximum specified in conf
-    processingLimit = conf.get('processingLimit', None)
-    if processingLimit != 0:
-        image_paths = image_paths[: processingLimit * 24 * 4]
-        segmentation_paths = segmentation_paths[: processingLimit * 24 * 4]
+    image_paths, segmentation_paths = apply_processing_limit(conf, image_paths, segmentation_paths)
 
     if not replicate:
         roi_bounds, seed_position = getROIandSeed(conf, image_paths, segmentation_paths)

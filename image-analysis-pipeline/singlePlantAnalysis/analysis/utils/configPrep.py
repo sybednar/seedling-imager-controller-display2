@@ -29,3 +29,17 @@ def prepare_conf(conf):
         conf['pixel_size'] = float(conf['knownDistance']) / float(conf['pixelDistance'])
 
     return conf
+
+
+def apply_processing_limit(conf, images, seg_files):
+    """Keep the frames covered by the processing limit (days; 0/None = all).
+
+    timeStep is the capture interval in minutes. The count matches the 'Limit'
+    that run.py computes for post-processing.
+    """
+    days = conf.get('processingLimit')
+    if days:
+        n_frames = int(days * 24 * 60 / int(conf['timeStep']))
+        images = images[:n_frames]
+        seg_files = seg_files[:n_frames]
+    return images, seg_files

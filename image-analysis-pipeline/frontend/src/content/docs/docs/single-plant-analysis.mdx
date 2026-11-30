@@ -156,7 +156,7 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
    | Control | Details |
    |---|---|
-   | **Set processing limit** | Days of the timelapse to process. 0 = no limit. Tracking counts one day as 96 frames (15-minute capture interval), while post-processing uses the **Capture interval**. At longer intervals, more days are tracked than requested and the processed data is trimmed; at shorter intervals, tracking stops early and the processed data is padded by repeating the last values |
+   | **Set processing limit** | Days of the timelapse to process. 0 = no limit. The number of frames kept is worked out from the **Capture interval**, so set that to match your images |
    | **Capture interval** | Minutes between frames. Affects time axes and hour binning |
    | **Emergence distance** | mm. Distance from the main root at which a lateral root counts as emerged (used for lateral-root angle analysis) |
    | **Save Cropped Images** (checkbox) | Saves per-plant crops. When the plant's analysis finishes, it also saves a timelapse of the cropped images as two videos in `Images/Input/`: `cropped_timelapse.mp4` and `cropped_timelapse_overlaid.mp4` (with the segmentation overlay) |

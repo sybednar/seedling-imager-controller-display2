@@ -132,5 +132,3 @@ Parked items from the Batch Analyze work (`singlePlantAnalysis/batch_setup.py`,
   not reproduced (macOS Cocoa HighGUI window focus suspected).
 - The box proposal merges touching plants into one box; splitting by nearest seed is
   a possible follow-up.
-- `apply_processing_limit` / `setupPlantAnalysis` hardcode `* 24 * 4` (a 15-minute
-  capture interval).
