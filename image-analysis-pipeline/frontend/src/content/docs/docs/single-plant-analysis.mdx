@@ -224,18 +224,9 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
 </Steps>
 
-### Messages you may see
+### Batch Analysis
 
-- "Please specify a video folder first!"
-- "Video folder does not exist!"
-- "No images found in the video folder!"
-- "Found N images but no segmentation files! … Segmentation is required for analysis."
-- "Please provide both known distance and pixel distance for manual calibration, or enable "Video has ArUco markers"!"
-- "Calibration values must be positive numbers!" / "Invalid calibration values!" (known distance: a number; pixel distance: an **integer**)
-
-### Analyze every plant on the plate: Batch Analyze
-
-Use **Batch Analyze** instead of repeating **Analyze Plant** for each plant.
+Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze Plant** for each plant.
 
 1. A **"Confirm Plant ROIs"** window shows the last frame with a box auto-proposed
    for each plant: the bounding box (plus a 20 px margin) of the plant's connected
@@ -274,6 +265,15 @@ Use **Batch Analyze** instead of repeating **Analyze Plant** for each plant.
 5. If a plant fails, the batch reports it and carries on with the rest. The run exits
    with code 1 if any plant failed.
 
+### Messages you may see
+
+- "Please specify a video folder first!"
+- "Video folder does not exist!"
+- "No images found in the video folder!"
+- "Found N images but no segmentation files! … Segmentation is required for analysis."
+- "Please provide both known distance and pixel distance for manual calibration, or enable "Video has ArUco markers"!"
+- "Calibration values must be positive numbers!" / "Invalid calibration values!" (known distance: a number; pixel distance: an **integer**)
+
 ### Other buttons on the Plant Analysis tab
 
 | Button | What it does |
@@ -281,7 +281,7 @@ Use **Batch Analyze** instead of repeating **Analyze Plant** for each plant.
 | **Save** | Writes all fields to the global config and to `<project>/project_config.json` |
 | **Preview video** | Opens the sequence viewer on the raw frames |
 | **Analyze Plant** | Validates inputs, saves config, and starts the analysis in a separate process |
-| **Batch Analyze** | Validates inputs like Analyze Plant (including the ArUco check), then opens one plate-level window to set up every plant before analysing them all (see [Analyze every plant on the plate](#analyze-every-plant-on-the-plate-batch-analyze) above) |
+| **Batch Analyze** | Validates inputs like Analyze Plant (including the ArUco check), then opens one plate-level window to set up every plant before analysing them all (see [Batch Analysis](#batch-analysis) above) |
 | **Process all plants** | Runs post-processing for the whole project (see Step 12) |
 | **Load config json from file** | Pick any saved `.json` config and fill the form |
 | **Load previous configuration** | Restore the last saved settings (project config if it exists, otherwise global) |
