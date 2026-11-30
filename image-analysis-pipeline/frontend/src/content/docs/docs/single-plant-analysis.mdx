@@ -33,13 +33,16 @@ length and hypocotyl length. Once several plants are done it builds a statistica
   <figcaption><span class="fig-label">FIG_01 · Plant Analysis tab</span><span>The Plant Analysis tab, filled in.</span></figcaption>
 </figure>
 
+<mark class="verify">[VERIFY: replace this screenshot; it predates the Batch Analyze button and still shows the removed "Video has QR codes" box.]</mark>
+
 ## The Workflow in Short
 
 1. **Plant Analysis tab:** choose the project folder and video folder, fill in
    camera / plant / identifier, set scale calibration, press **Analyze Plant**.
 2. In the pop-up OpenCV windows: drag the plant's **ROI**, then click the **root origin**.
 3. Wait while tracking runs. Repeat for each plant (change *Plant Number*, and
-   *Camera* if needed).
+   *Camera* if needed). To set up every plant on the plate at once, press **Batch Analyze** instead of **Analyze Plant** in step 1
+   (see [Batch Analysis](#batch-analysis)).
 4. **Analysis Overview tab:** check every plant is Finished and review the error
    rates. Inspect plants in **Plant Overlay**. Remove or redo bad ones.
 5. Press **Process all plants**.
@@ -109,8 +112,21 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
    | Option | When to use |
    |---|---|
-   | **Video has ArUco markers** (checkbox) | Marker width is taken as **15 mm**. When you start the analysis, the first 20 images are scanned; if no marker is found, or it is narrower than 300 px, a warning appears and the analysis does not start (use manual calibration instead). Otherwise a precheck window shows the image with the detected marker outlined in green and its pixel width; **Looks right - continue** starts the analysis, **Cancel** stops it so you can use manual calibration. These checks run only on the analysis button; post-processing prints a warning instead when it cannot find a marker and falls back to 0.04 mm/px |
+   | **Video has ArUco markers** (checkbox) | Marker width is taken as **15 mm**. The marker is checked before the analysis starts (see **ArUco marker check** below) |
    | Not ticked: **Manual calibration** panel appears | Enter **Known (mm)** and **Pixels**. Pixel size = mm ÷ pixels |
+
+   **ArUco marker check**
+
+   With **Video has ArUco markers** ticked, pressing **Analyze Plant** or **Batch Analyze** scans the first 20 images:
+
+   - If no marker is found, or it is narrower than 300 px, a warning appears and the analysis does not start (use manual calibration instead).
+   - Otherwise a precheck window shows the image with the detected marker outlined in green, a zoomed crop of the marker and its pixel width. **Looks right - continue** starts the analysis, **Cancel (use manual calibration)** stops it so you can use manual calibration.
+
+   Only markers with IDs 0–6 from the `DICT_4X4_50` dictionary are detected.
+
+   These checks run only on those two buttons. **Process all plants**, **Repeat Analysis**, **Redo Analysis** and the command-line scripts skip them; post-processing prints a warning instead when it cannot find a marker and falls back to 0.04 mm/px.
+
+   <div class="placeholder-shot">[SCREENSHOT: ArUco marker precheck window]</div>
 
    For manual calibration, click **Open Calibration Helper** (it only appears in
    manual mode). It opens a small viewer on the first image of the video folder:
@@ -140,7 +156,7 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
    | Control | Details |
    |---|---|
-   | **Set processing limit** | Days of the timelapse to process. 0 = no limit |
+   | **Set processing limit** | Days of the timelapse to process. 0 = no limit. Tracking counts one day as 96 frames (15-minute capture interval), while post-processing uses the **Capture interval**. At longer intervals, more days are tracked than requested and the processed data is trimmed; at shorter intervals, tracking stops early and the processed data is padded by repeating the last values |
    | **Capture interval** | Minutes between frames. Affects time axes and hour binning |
    | **Emergence distance** | mm. Distance from the main root at which a lateral root counts as emerged (used for lateral-root angle analysis) |
    | **Save Cropped Images** (checkbox) | Saves per-plant crops. When the plant's analysis finishes, it also saves a timelapse of the cropped images as two videos in `Images/Input/`: `cropped_timelapse.mp4` and `cropped_timelapse_overlaid.mp4` (with the segmentation overlay) |
@@ -242,7 +258,10 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
    (exactly on the middle counts as top), and the numbers shown on the boxes are the
    final ones. Batch Analyze numbers plants 1..N by position and ignores the **Plant
    Number** field, so its results can replace an earlier single-plant run with the
-   same number in post-processing. The **Processing limit** is respected.
+   same number in post-processing. The **Processing limit** is applied the same way as for **Analyze Plant** (see Step 5).
+
+   <div class="placeholder-shot">[SCREENSHOT: Confirm Plant ROIs window]</div>
+
 2. Edit the boxes:
 
    | Action | Result |
@@ -258,7 +277,8 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
 
 3. For each plant in turn, a **"Select Root Origin"** window opens on that box. The
    root origin is **always a manual click**; it is never detected automatically.
-   Each plant starts with no origin placed.
+   Each plant starts with no origin placed. Cancelling any of these windows abandons
+   the whole batch, and nothing is analysed.
 4. Each plant is then analysed in order with no more prompts. The settings are saved
    to `batch_plants.json` in the project folder, and per-plant results are written as
    for a normal run.
@@ -273,6 +293,8 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
 - "Found N images but no segmentation files! … Segmentation is required for analysis."
 - "Please provide both known distance and pixel distance for manual calibration, or enable "Video has ArUco markers"!"
 - "Calibration values must be positive numbers!" / "Invalid calibration values!" (known distance: a number; pixel distance: an **integer**)
+- "No ArUco marker detected, please use manual calibration instead." followed by either "No marker was found in the first 20 images." or "The detected marker is only N px wide (minimum 300 px), which is too small for a reliable scale."
+- "Could not check for an ArUco marker (…)."
 
 ### Other buttons on the Plant Analysis tab
 
@@ -535,7 +557,9 @@ The calibration is wrong. Check the ArUco checkbox against the marker actually i
 
 If no marker is found in the first 20 images, post-processing falls back to a default of 0.04 mm/px.
 
-<mark class="verify">[VERIFY: confirm how visible this fallback is to the user, and whether the app warns about it.]</mark>
+Post-processing then prints a `WARNING` in the terminal and carries on; it also warns when the detected marker is narrower than 300 px. The scale is stored in `metadata.json`. **Process all plants** takes one scale per camera folder, from the first plant's latest result, and applies it to every plant in that folder. A scale already saved there is reused without a warning, even if you have since changed the calibration setting. Manual calibration saves it at analysis time; otherwise the first post-processing run saves it, including the 0.04 mm/px fallback.
+
+**Repeat Analysis** and **Redo Analysis** reuse the saved settings. To correct a scale, run **Analyze Plant** or **Batch Analyze** again with the correct calibration for every plant in that camera folder, then **Process all plants**.
 
 </details>
 
