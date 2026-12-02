@@ -1,3 +1,16 @@
+# Changes — 2026-12-02
+
+## Batch Analyze anchors plant boxes on first-frame seeds
+
+- **Bug:** boxes were proposed only from class-3 (seed) blobs in the last frame's mask. When a
+  hypocotyl covered the seed, that plant got no box, or its roots attached to a neighbour's seed.
+- **Fix:** `propose_component_boxes_detail(..., first_seg=...)` also uses the first frame's seed
+  blobs (centroid -> containing last-frame component, else nearest within 300 px). The confirm
+  screen notice reports seeds matched to nearby growth and seeds with no plant nearby.
+- Tests: `python -m unittest test_batch_rois -v` from `singlePlantAnalysis/`.
+
+---
+
 # Changes — 2026-11-30
 
 ## Processing limit follows the capture interval
