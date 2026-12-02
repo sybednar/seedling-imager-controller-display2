@@ -410,10 +410,12 @@ def getPlateROIsAndSeeds(conf, images, segFiles):
         return None
 
     seg = cv2.imread(segFiles[n - 1], 0)   # None if unreadable: no overlay, no crash
+    # First frame's mask anchors boxes on seeds a hypocotyl may have covered by now.
+    first_seg = cv2.imread(segFiles[0], 0) if n > 1 else None
     proposed, notice = [], None
     try:
         if seg is not None:   # unreadable mask: just draw by hand
-            detail = componentROIs.propose_component_boxes_detail(seg)
+            detail = componentROIs.propose_component_boxes_detail(seg, first_seg=first_seg)
             proposed = detail['boxes']
             notice = componentROIs.proposal_notice(detail)
     except Exception as e:

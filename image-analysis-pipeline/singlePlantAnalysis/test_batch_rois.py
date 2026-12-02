@@ -593,6 +593,23 @@ class PlateRoisTests(unittest.TestCase):
     def patch_detail(self, **kw):
         return mock.patch.object(gr.componentROIs, 'propose_component_boxes_detail', **kw)
 
+    def test_proposal_receives_first_frame_mask(self):
+        first = np.zeros((H, W), np.uint8)
+        first[20:40, 20:40] = 3
+        first_path = os.path.join(self.dir, "first.png")
+        cv2.imwrite(first_path, first)
+        with self.patch_detail(return_value=self.detail([[10, 60, 10, 60]])) as pr, \
+             mock.patch.object(gr, 'selectPlantROIs', return_value=[[0, 100, 0, 100]]), \
+             mock.patch.object(gr, 'selectSeed', return_value=[1, 1]):
+            gr.getPlateROIsAndSeeds(self.conf, [self.img, self.img], [first_path, self.seg])
+        np.testing.assert_array_equal(pr.call_args.kwargs['first_seg'], first)
+        self.assertEqual(int(pr.call_args[0][0][70, 99]), 1)   # last frame still the main mask
+
+    def test_single_frame_passes_no_first_seg(self):
+        with self.patch_detail(return_value=self.detail([[10, 60, 10, 60]])) as pr:
+            self.run_with([[0, 100, 0, 100]], [[1, 1]])
+        self.assertIsNone(pr.call_args.kwargs['first_seg'])
+
     def test_getPlateROIsAndSeeds_passes_proposals_and_notice(self):
         boxes = [[10, 60, 10, 60], [10, 60, 100, 150]]
         with self.patch_detail(return_value=self.detail(boxes, blobs=3, merged=1)) as pr:
