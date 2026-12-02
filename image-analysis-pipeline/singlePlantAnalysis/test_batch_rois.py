@@ -72,14 +72,13 @@ class ComponentRoiTests(unittest.TestCase):
         self.assertEqual(n_seeds, 2)
         self.assertEqual(len(boxes), 1)
 
-    def test_detail_counts_split_seed_as_merged_component(self):
+    def test_detail_counts_split_seed_in_one_component(self):
         self.m[200:206, 100:108] = 3
         self.m[208:214, 100:108] = 3      # second blob of the same seed
         self.m[206:240, 100] = 1          # joined by a root pixel column
         d = cr.propose_component_boxes_detail(self.save())
         self.assertEqual(d['n_seed_blobs'], 2)
         self.assertEqual(d['n_components_with_seed'], 1)
-        self.assertEqual(d['n_merged_components'], 1)
         self.assertEqual(len(d['boxes']), 1)
 
     def test_detail_separate_plants_not_merged(self):
@@ -87,8 +86,8 @@ class ComponentRoiTests(unittest.TestCase):
         self.seed(200, 300)
         d = cr.propose_component_boxes_detail(self.save())
         self.assertEqual((d['n_seed_blobs'], d['n_components_with_seed'],
-                          d['n_merged_components'], d['n_attached'], d['n_unattached'],
-                          d['n_specks_ignored']), (2, 2, 0, 0, 0, 0))
+                          d['n_attached'], d['n_unattached'],
+                          d['n_specks_ignored']), (2, 2, 0, 0, 0))
 
     def test_detached_root_attaches_to_standalone_seed(self):
         self.seed(200, 100)
@@ -249,27 +248,19 @@ class ComponentRoiTests(unittest.TestCase):
         self.assertEqual(d['boxes'], [])
         self.assertEqual(d['n_anchors_dropped'], 1)
 
-    def test_two_first_frame_seeds_in_one_component_flagged_merged(self):
-        self.m[100:300, 100:110] = 4
-        d = cr.propose_component_boxes_detail(
-            self.save(), first_seg=self.first_mask((120, 102), (250, 102), size=8))
+    def test_touching_plants_get_one_box_and_no_merge_count(self):
+        self.seed(200, 100)
+        self.seed(200, 125)
+        self.m[205, 120:125] = 1             # bridge: the two plants touch
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((200, 100)))
         self.assertEqual(len(d['boxes']), 1)
-        self.assertEqual(d['n_merged_components'], 1)
+        self.assertNotIn('n_merged_components', d)
 
-    def test_same_seed_in_both_frames_not_merged(self):
+    def test_seed_in_both_frames_is_counted_once(self):
         self.seed(200, 100)
         self.m[220:300, 109] = 1
         d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((200, 100)))
-        self.assertEqual(len(d['boxes']), 1)
-        self.assertEqual(d['n_merged_components'], 0)
-
-    def test_touching_plants_still_flagged_when_one_first_frame_seed_missing(self):
-        self.seed(200, 100)
-        self.seed(200, 125)                  # plant B's seed, absent from first frame
-        self.m[205, 120:125] = 1             # bridge: A and B touch in the last frame
-        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((200, 100)))
-        self.assertEqual(len(d['boxes']), 1)
-        self.assertEqual(d['n_merged_components'], 1)
+        self.assertEqual((len(d['boxes']), d['n_seed_blobs']), (1, 1))
 
     def test_late_seed_only_in_last_frame_still_boxed(self):
         self.seed(200, 100)
@@ -298,9 +289,9 @@ class ComponentRoiTests(unittest.TestCase):
 
 
 class NoticeTests(unittest.TestCase):
-    def d(self, n, merged=0, attached=0, unattached=0, specks=0):
+    def d(self, n, attached=0, unattached=0, specks=0):
         return {'boxes': [[0, 1, 0, 1]] * n, 'n_seed_blobs': n, 'n_components_with_seed': n,
-                'n_merged_components': merged, 'n_attached': attached,
+                'n_attached': attached,
                 'n_unattached': unattached, 'n_specks_ignored': specks}
 
     def test_plain_notice_has_no_warnings(self):
@@ -309,9 +300,9 @@ class NoticeTests(unittest.TestCase):
         for word in ("share", "attached", "left out", "far"):
             self.assertNotIn(word, t)
 
-    def test_merge_attach_unattached_mentioned_only_when_present(self):
-        t = cr.proposal_notice(self.d(2, merged=1, attached=7, unattached=2))
-        self.assertIn("seed blobs share a box", t)
+    def test_attach_unattached_mentioned_only_when_present(self):
+        t = cr.proposal_notice(self.d(2, attached=7, unattached=2))
+        self.assertNotIn("share a box", t)
         self.assertIn("7 roots/shoots attached to seeds", t)
         self.assertIn("2 roots/shoots too far from any seed were left out", t)
         self.assertIn("1 box", cr.proposal_notice(self.d(1)))
@@ -333,7 +324,7 @@ class NoticeTests(unittest.TestCase):
         self.assertNotIn("left out", t)
 
     def test_notice_lines_short_and_none_when_no_boxes(self):
-        t = cr.proposal_notice(self.d(11, merged=7, attached=12, unattached=30))
+        t = cr.proposal_notice(self.d(11, attached=12, unattached=30))
         self.assertTrue(all(len(line) <= 60 for line in t.split("\n")))
         self.assertIsNone(cr.proposal_notice(self.d(0, unattached=3)))
 
@@ -592,9 +583,9 @@ class PlateRoisTests(unittest.TestCase):
         self.assertEqual(seen, [None, None])
 
     @staticmethod
-    def detail(boxes, blobs=None, merged=0, skipped=0):
+    def detail(boxes, blobs=None, skipped=0):
         return {'boxes': boxes, 'n_seed_blobs': blobs if blobs is not None else len(boxes),
-                'n_components_with_seed': len(boxes), 'n_merged_components': merged,
+                'n_components_with_seed': len(boxes),
                 'n_attached': 0, 'n_unattached': skipped,
                 'n_specks_ignored': 0}
 
@@ -620,14 +611,14 @@ class PlateRoisTests(unittest.TestCase):
 
     def test_getPlateROIsAndSeeds_passes_proposals_and_notice(self):
         boxes = [[10, 60, 10, 60], [10, 60, 100, 150]]
-        with self.patch_detail(return_value=self.detail(boxes, blobs=3, merged=1)) as pr:
+        with self.patch_detail(return_value=self.detail(boxes, blobs=3)) as pr:
             _, sp, _ = self.run_with([[0, 100, 0, 100]], [[1, 1]])
         self.assertIsInstance(pr.call_args[0][0], np.ndarray)   # mask read once, passed in
         self.assertEqual(pr.call_args[0][0].shape, (H, W))
         self.assertEqual(sp.call_args[0][1], boxes)
         notice = sp.call_args[1]['notice']
         self.assertIn("2 boxes", notice)
-        self.assertIn("seed blobs share a box", notice)
+        self.assertNotIn("share a box", notice)
 
     def test_getPlateROIsAndSeeds_pairs_last_common_image_and_mask(self):
         imgs = []

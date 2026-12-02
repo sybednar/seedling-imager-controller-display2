@@ -46,8 +46,7 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     box of itself plus everything attached, plus ``margin``, clipped.
 
     Returns a dict: ``boxes`` (ordered like boxEdit.renumber), ``n_seed_blobs``
-    (qualifying class-3 blobs), ``n_components_with_seed``, ``n_merged_components``
-    (components holding more than one seed blob: touching plants or a split seed),
+    (qualifying class-3 blobs in the last frame), ``n_components_with_seed``,
     ``n_attached`` (components attached to a seeded one), ``n_unattached`` (large
     components farther than ``max_attach_distance`` from every seed) and
     ``n_specks_ignored`` (components under ``min_attach_area``).
@@ -59,13 +58,11 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     is an anchor: it seeds the last-frame component containing it, or the nearest
     one within ``max_attach_distance`` (``n_anchors_snapped``); an anchor with
     nothing in range is ``n_anchors_dropped``. Last-frame seed blobs still seed
-    their components, but one lying on a first-frame seed is that same seed and adds
-    nothing (so one plant seen in both frames is not "merged").
-    ``n_seed_blobs`` counts first-frame anchors plus those extra last-frame blobs.
-    An unreadable, missing or differently sized ``first_seg`` is ignored.
+    their components. Touching plants share one component and so one box; the
+    confirm screen shows that, so it is not reported. An unreadable, missing or differently sized ``first_seg`` is ignored.
     """
     out = {'boxes': [], 'n_seed_blobs': 0, 'n_components_with_seed': 0,
-           'n_merged_components': 0, 'n_attached': 0, 'n_unattached': 0,
+           'n_attached': 0, 'n_unattached': 0,
            'n_specks_ignored': 0,
            'n_anchors_snapped': 0, 'n_anchors_dropped': 0}
     mask = cv2.imread(seg, cv2.IMREAD_GRAYSCALE) if isinstance(seg, str) else seg
@@ -77,18 +74,15 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
 
     seeds = (mask == SEED_CLASS).astype(np.uint8)
     n, seed_labels, seed_stats, _ = cv2.connectedComponentsWithStats(seeds, connectivity=8)
-    blobs_per_comp = {}
-    first_seeds = np.zeros((h, w), np.uint8)   # qualifying first-frame seed pixels (grown a little)
+    seeded_set = set()
 
     first = cv2.imread(first_seg, cv2.IMREAD_GRAYSCALE) if isinstance(first_seg, str) else first_seg
     if first is not None and first.shape[:2] == (h, w):
-        fn, f_labels, f_stats, f_cent = cv2.connectedComponentsWithStats(
+        fn, _, f_stats, f_cent = cv2.connectedComponentsWithStats(
             (first == SEED_CLASS).astype(np.uint8), connectivity=8)
         for i in range(1, fn):
             if f_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
                 continue
-            first_seeds[f_labels == i] = 1
-            out['n_seed_blobs'] += 1
             x = min(w - 1, int(round(f_cent[i][0])))
             y = min(h - 1, int(round(f_cent[i][1])))
             lab = int(labels[y, x])
@@ -98,23 +92,16 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
                     out['n_anchors_dropped'] += 1
                     continue
                 out['n_anchors_snapped'] += 1
-            blobs_per_comp[lab] = blobs_per_comp.get(lab, 0) + 1
-    # A last-frame seed on top of a first-frame seed is the same seed; one elsewhere
-    # (even in an anchored component) is another plant and still counts.
-    first_seeds = cv2.dilate(first_seeds, np.ones((11, 11), np.uint8))
+            seeded_set.add(lab)
 
     for i in range(1, n):
         if seed_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
             continue
-        ys, xs = np.nonzero(seed_labels == i)
-        lab = int(labels[ys[0], xs[0]])
-        if first_seeds[ys, xs].any():
-            continue
         out['n_seed_blobs'] += 1
-        blobs_per_comp[lab] = blobs_per_comp.get(lab, 0) + 1
-    seeded = sorted(blobs_per_comp)
+        ys, xs = np.nonzero(seed_labels == i)
+        seeded_set.add(int(labels[ys[0], xs[0]]))
+    seeded = sorted(seeded_set)
     out['n_components_with_seed'] = len(seeded)
-    out['n_merged_components'] = sum(1 for c in blobs_per_comp.values() if c > 1)
 
     def bbox(lab):
         x = int(stats[lab, cv2.CC_STAT_LEFT]); y = int(stats[lab, cv2.CC_STAT_TOP])
@@ -122,7 +109,7 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
                 x, x + int(stats[lab, cv2.CC_STAT_WIDTH])]
 
     extent = {lab: bbox(lab) for lab in seeded}
-    candidates = [c for c in range(1, n_lab) if c not in blobs_per_comp]
+    candidates = [c for c in range(1, n_lab) if c not in seeded_set]
     big = [c for c in candidates if stats[c, cv2.CC_STAT_AREA] >= min_attach_area]
     out['n_specks_ignored'] = len(candidates) - len(big)
 
@@ -181,7 +168,7 @@ def propose_component_boxes(seg_path, min_seed_area=30, margin=20):
 def proposal_notice(detail):
     """Short on-screen text (lines of <= 60 chars joined by newlines) describing
     a proposal; None when no boxes were proposed. Warnings appear only when they
-    apply: boxes holding several seed blobs (touching plants or one split seed),
+    apply: first-frame seeds matched to nearby growth or left without a plant,
     roots/shoots attached to seeds, and pieces left out for size or distance."""
     n = len(detail['boxes'])
     if n == 0:
@@ -189,9 +176,6 @@ def proposal_notice(detail):
     lines = ["Auto-proposed %d box%s" % (n, "" if n == 1 else "es")]
     if detail['n_attached'] > 0:
         lines.append("%d roots/shoots attached to seeds" % detail['n_attached'])
-    if detail['n_merged_components'] > 0:
-        lines.append("Several seed blobs share a box (%d): touching plants" % detail['n_merged_components'])
-        lines.append("or a split seed - check them")
     if detail.get('n_anchors_snapped', 0) > 0:
         lines.append("%d seeds matched to nearby growth" % detail['n_anchors_snapped'])
     if detail.get('n_anchors_dropped', 0) > 0:

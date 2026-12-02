@@ -7,6 +7,9 @@
 - **Fix:** `propose_component_boxes_detail(..., first_seg=...)` also uses the first frame's seed
   blobs (centroid -> containing last-frame component, else nearest within 300 px). The confirm
   screen notice reports seeds matched to nearby growth and seeds with no plant nearby.
+- Removed the "Several seed blobs share a box" warning and `n_merged_components`: touching
+  plants are obvious on the confirm screen, and with first-frame anchors the warning would
+  need seed matching that tolerates seeds drifting as the plant grows.
 - Tests: `python -m unittest test_batch_rois -v` from `singlePlantAnalysis/`.
 
 ---
