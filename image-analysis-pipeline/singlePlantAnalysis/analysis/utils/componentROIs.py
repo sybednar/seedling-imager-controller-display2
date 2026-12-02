@@ -18,8 +18,25 @@ SEED_CLASS = 3
 PLANT_CLASSES = (1, 2, 3, 4, 5, 6)
 
 
+def _nearest_label(labels, x, y, max_distance):
+    """Label of the plant pixel nearest to (x, y) within ``max_distance`` px, else 0."""
+    h, w = labels.shape
+    d = int(np.ceil(max_distance)) + 1
+    y0, y1, x0, x1 = max(0, y - d), min(h, y + d + 1), max(0, x - d), min(w, x + d + 1)
+    crop = labels[y0:y1, x0:x1]
+    ys, xs = np.nonzero(crop)
+    if len(ys) == 0:
+        return 0
+    d2 = (ys + y0 - y) ** 2 + (xs + x0 - x) ** 2
+    k = int(np.argmin(d2))
+    if d2[k] > max_distance ** 2:
+        return 0
+    return int(crop[ys[k], xs[k]])
+
+
 def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
-                                   min_attach_area=200, max_attach_distance=300):
+                                   min_attach_area=200, max_attach_distance=300,
+                                   first_seg=None):
     """Propose boxes and report how they were formed.
 
     Seeds are often tiny blobs detached from their roots, so non-seeded plant
@@ -36,10 +53,21 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     ``n_specks_ignored`` (components under ``min_attach_area``).
 
     ``seg`` is a path or an already-read grayscale mask array.
+
+    ``first_seg`` (same kinds) is the first frame's mask. Seeds can be covered by
+    growth by the last frame, so each qualifying first-frame seed blob's centroid
+    is an anchor: it seeds the last-frame component containing it, or the nearest
+    one within ``max_attach_distance`` (``n_anchors_snapped``); an anchor with
+    nothing in range is ``n_anchors_dropped``. Last-frame seed blobs still seed
+    their components, but one in a component that already has a first-frame anchor
+    adds nothing (so one plant seen in both frames is not "merged").
+    ``n_seed_blobs`` counts first-frame anchors plus those extra last-frame blobs.
+    An unreadable, missing or differently sized ``first_seg`` is ignored.
     """
     out = {'boxes': [], 'n_seed_blobs': 0, 'n_components_with_seed': 0,
            'n_merged_components': 0, 'n_attached': 0, 'n_unattached': 0,
-           'n_specks_ignored': 0}
+           'n_specks_ignored': 0,
+           'n_anchors_snapped': 0, 'n_anchors_dropped': 0}
     mask = cv2.imread(seg, cv2.IMREAD_GRAYSCALE) if isinstance(seg, str) else seg
     if mask is None:
         return out
@@ -50,12 +78,35 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     seeds = (mask == SEED_CLASS).astype(np.uint8)
     n, seed_labels, seed_stats, _ = cv2.connectedComponentsWithStats(seeds, connectivity=8)
     blobs_per_comp = {}
+
+    first = cv2.imread(first_seg, cv2.IMREAD_GRAYSCALE) if isinstance(first_seg, str) else first_seg
+    if first is not None and first.shape[:2] == (h, w):
+        fn, _, f_stats, f_cent = cv2.connectedComponentsWithStats(
+            (first == SEED_CLASS).astype(np.uint8), connectivity=8)
+        for i in range(1, fn):
+            if f_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
+                continue
+            out['n_seed_blobs'] += 1
+            x = min(w - 1, int(round(f_cent[i][0])))
+            y = min(h - 1, int(round(f_cent[i][1])))
+            lab = int(labels[y, x])
+            if lab == 0:
+                lab = _nearest_label(labels, x, y, max_attach_distance)
+                if lab == 0:
+                    out['n_anchors_dropped'] += 1
+                    continue
+                out['n_anchors_snapped'] += 1
+            blobs_per_comp[lab] = blobs_per_comp.get(lab, 0) + 1
+    anchored = set(blobs_per_comp)
+
     for i in range(1, n):
         if seed_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
             continue
-        out['n_seed_blobs'] += 1
         ys, xs = np.nonzero(seed_labels == i)
         lab = int(labels[ys[0], xs[0]])
+        if lab in anchored:
+            continue
+        out['n_seed_blobs'] += 1
         blobs_per_comp[lab] = blobs_per_comp.get(lab, 0) + 1
     seeded = sorted(blobs_per_comp)
     out['n_components_with_seed'] = len(seeded)
@@ -137,6 +188,10 @@ def proposal_notice(detail):
     if detail['n_merged_components'] > 0:
         lines.append("Several seed blobs share a box (%d): touching plants" % detail['n_merged_components'])
         lines.append("or a split seed - check them")
+    if detail.get('n_anchors_snapped', 0) > 0:
+        lines.append("%d seeds matched to nearby growth" % detail['n_anchors_snapped'])
+    if detail.get('n_anchors_dropped', 0) > 0:
+        lines.append("%d first-frame seeds had no plant nearby" % detail['n_anchors_dropped'])
     k = detail['n_unattached']
     if k > 0:
         lines.append("%d roots/shoots too far from any seed were left out" % k)

@@ -222,6 +222,73 @@ class ComponentRoiTests(unittest.TestCase):
         self.assertEqual([b[2] for b in boxes], [80, 30, 280])
 
 
+    # ---- first-frame seed anchors ----
+    def first_mask(self, *seeds, size=20):
+        f = np.zeros((H, W), np.uint8)
+        for y, x in seeds:
+            f[y:y + size, x:x + size] = 3
+        return f
+
+    def test_first_frame_seed_on_background_snaps_to_nearby_component(self):
+        self.m[100:220, 100:110] = 4              # hypocotyl, seed absorbed
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((230, 100)))
+        (y0, y1, x0, x1), = d['boxes']
+        self.assertLessEqual(y0, 100)
+        self.assertGreaterEqual(y1, 220)
+        self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (1, 0))
+
+    def test_first_frame_seed_inside_component_not_snapped(self):
+        self.m[100:220, 100:110] = 4
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((150, 102), size=8))
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (0, 0))
+
+    def test_first_frame_seed_beyond_radius_dropped(self):
+        self.m[10:130, 10:20] = 4
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((350, 350)))
+        self.assertEqual(d['boxes'], [])
+        self.assertEqual(d['n_anchors_dropped'], 1)
+
+    def test_two_first_frame_seeds_in_one_component_flagged_merged(self):
+        self.m[100:300, 100:110] = 4
+        d = cr.propose_component_boxes_detail(
+            self.save(), first_seg=self.first_mask((120, 102), (250, 102), size=8))
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual(d['n_merged_components'], 1)
+
+    def test_same_seed_in_both_frames_not_merged(self):
+        self.seed(200, 100)
+        self.m[220:300, 109] = 1
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((200, 100)))
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual(d['n_merged_components'], 0)
+
+    def test_late_seed_only_in_last_frame_still_boxed(self):
+        self.seed(200, 100)
+        self.m[220:300, 109] = 1
+        path = self.save()
+        base = cr.propose_component_boxes_detail(path)
+        d = cr.propose_component_boxes_detail(path, first_seg=self.first_mask())
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual(d, base)
+
+    def test_unreadable_or_mismatched_first_seg_ignored(self):
+        self.seed(200, 100)
+        self.m[220:300, 109] = 1
+        path = self.save()
+        base = cr.propose_component_boxes_detail(path)
+        missing = cr.propose_component_boxes_detail(path, first_seg=os.path.join(self.dir, "nope.png"))
+        wrong = cr.propose_component_boxes_detail(path, first_seg=np.full((10, 10), 3, np.uint8))
+        self.assertEqual(missing, base)
+        self.assertEqual(wrong, base)
+
+    def test_first_frame_small_seed_blob_ignored(self):
+        self.m[100:220, 100:110] = 4
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((230, 100), size=5))
+        self.assertEqual(d['boxes'], [])
+        self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (0, 0))
+
+
 class NoticeTests(unittest.TestCase):
     def d(self, n, merged=0, attached=0, unattached=0, specks=0):
         return {'boxes': [[0, 1, 0, 1]] * n, 'n_seed_blobs': n, 'n_components_with_seed': n,
@@ -240,6 +307,17 @@ class NoticeTests(unittest.TestCase):
         self.assertIn("7 roots/shoots attached to seeds", t)
         self.assertIn("2 roots/shoots too far from any seed were left out", t)
         self.assertIn("1 box", cr.proposal_notice(self.d(1)))
+
+    def test_anchor_lines_only_when_present(self):
+        plain = cr.proposal_notice(self.d(2))
+        self.assertNotIn("matched", plain)
+        self.assertNotIn("first-frame", plain)
+        det = self.d(2)
+        det.update(n_anchors_snapped=3, n_anchors_dropped=1)
+        t = cr.proposal_notice(det)
+        self.assertIn("3 seeds matched to nearby growth", t)
+        self.assertIn("1 first-frame seeds had no plant nearby", t)
+        self.assertTrue(all(len(line) <= 60 for line in t.split("\n")))
 
     def test_specks_not_mentioned_in_notice(self):
         t = cr.proposal_notice(self.d(3, specks=347))
