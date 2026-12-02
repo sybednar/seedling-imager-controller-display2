@@ -59,8 +59,8 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     is an anchor: it seeds the last-frame component containing it, or the nearest
     one within ``max_attach_distance`` (``n_anchors_snapped``); an anchor with
     nothing in range is ``n_anchors_dropped``. Last-frame seed blobs still seed
-    their components, but one in a component that already has a first-frame anchor
-    adds nothing (so one plant seen in both frames is not "merged").
+    their components, but one lying on a first-frame seed is that same seed and adds
+    nothing (so one plant seen in both frames is not "merged").
     ``n_seed_blobs`` counts first-frame anchors plus those extra last-frame blobs.
     An unreadable, missing or differently sized ``first_seg`` is ignored.
     """
@@ -78,14 +78,16 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     seeds = (mask == SEED_CLASS).astype(np.uint8)
     n, seed_labels, seed_stats, _ = cv2.connectedComponentsWithStats(seeds, connectivity=8)
     blobs_per_comp = {}
+    first_seeds = np.zeros((h, w), np.uint8)   # qualifying first-frame seed pixels (grown a little)
 
     first = cv2.imread(first_seg, cv2.IMREAD_GRAYSCALE) if isinstance(first_seg, str) else first_seg
     if first is not None and first.shape[:2] == (h, w):
-        fn, _, f_stats, f_cent = cv2.connectedComponentsWithStats(
+        fn, f_labels, f_stats, f_cent = cv2.connectedComponentsWithStats(
             (first == SEED_CLASS).astype(np.uint8), connectivity=8)
         for i in range(1, fn):
             if f_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
                 continue
+            first_seeds[f_labels == i] = 1
             out['n_seed_blobs'] += 1
             x = min(w - 1, int(round(f_cent[i][0])))
             y = min(h - 1, int(round(f_cent[i][1])))
@@ -97,14 +99,16 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
                     continue
                 out['n_anchors_snapped'] += 1
             blobs_per_comp[lab] = blobs_per_comp.get(lab, 0) + 1
-    anchored = set(blobs_per_comp)
+    # A last-frame seed on top of a first-frame seed is the same seed; one elsewhere
+    # (even in an anchored component) is another plant and still counts.
+    first_seeds = cv2.dilate(first_seeds, np.ones((11, 11), np.uint8))
 
     for i in range(1, n):
         if seed_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
             continue
         ys, xs = np.nonzero(seed_labels == i)
         lab = int(labels[ys[0], xs[0]])
-        if lab in anchored:
+        if first_seeds[ys, xs].any():
             continue
         out['n_seed_blobs'] += 1
         blobs_per_comp[lab] = blobs_per_comp.get(lab, 0) + 1

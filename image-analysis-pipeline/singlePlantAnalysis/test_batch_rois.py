@@ -263,6 +263,14 @@ class ComponentRoiTests(unittest.TestCase):
         self.assertEqual(len(d['boxes']), 1)
         self.assertEqual(d['n_merged_components'], 0)
 
+    def test_touching_plants_still_flagged_when_one_first_frame_seed_missing(self):
+        self.seed(200, 100)
+        self.seed(200, 125)                  # plant B's seed, absent from first frame
+        self.m[205, 120:125] = 1             # bridge: A and B touch in the last frame
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((200, 100)))
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual(d['n_merged_components'], 1)
+
     def test_late_seed_only_in_last_frame_still_boxed(self):
         self.seed(200, 100)
         self.m[220:300, 109] = 1
