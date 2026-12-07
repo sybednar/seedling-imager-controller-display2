@@ -8,10 +8,12 @@ tableOfContents:
 import { Steps, Aside } from '@astrojs/starlight/components';
 import { Image } from 'astro:assets';
 import plantAnalysisTab from '../../../assets/plant-analysis-tab.png';
+import arucoPrecheck from '../../../assets/aruco-precheck.png';
 import calibrationHelper from '../../../assets/calibration-helper.png';
 import manualCalibration from '../../../assets/manual-calibration.png';
 import selectPlantRoi from '../../../assets/select-plant-roi.png';
 import selectRootOrigin from '../../../assets/select-root-origin.png';
+import confirmPlantRois from '../../../assets/confirm-plant-rois.webp';
 import selectRootOriginBad from '../../../assets/select-root-origin-bad.png';
 import analysisOverview from '../../../assets/analysis-overview.png';
 import plantOverlay from '../../../assets/plant-overlay.png';
@@ -126,7 +128,10 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
    These checks run only on those two buttons. **Process all plants**, **Repeat Analysis**, **Redo Analysis** and the command-line scripts skip them; post-processing prints a warning instead when it cannot find a marker and falls back to 0.04 mm/px.
 
-   <div class="placeholder-shot">[SCREENSHOT: ArUco marker precheck window]</div>
+   <figure class="app-shot">
+     <Image src={arucoPrecheck} alt="The ArUco marker precheck window. The text reads Detected 1 ArUco marker in a plate image, marker width 400 px = 15 mm, and asks you to check that the green outline sits on the marker. On the left, the whole plate image with a green outline around the marker at the bottom of the plate. On the right, a zoomed crop of the marker with the green outline and a red dot on its first corner. The buttons Cancel (use manual calibration) and Looks right - continue are at the bottom." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
+     <figcaption><span class="fig-label">FIG_02 · ArUco marker precheck</span><span>The ArUco marker precheck window with a detected marker.</span></figcaption>
+   </figure>
 
    For manual calibration, click **Open Calibration Helper** (it only appears in
    manual mode). It opens a small viewer on the first image of the video folder:
@@ -140,14 +145,14 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
    <figure class="app-shot">
      <Image src={calibrationHelper} alt="The Calibration Helper window showing the first image of a plate with a green line drawn between two points on the plate edges, labelled 2401.0px, and Clear Points and Copy Distance buttons below." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
-     <figcaption><span class="fig-label">FIG_02 · Calibration Helper</span><span>The Calibration Helper with two points selected.</span></figcaption>
+     <figcaption><span class="fig-label">FIG_03 · Calibration Helper</span><span>The Calibration Helper with two points selected.</span></figcaption>
    </figure>
 
    Here I know the plate is 10cm wide. I can then use the pixel distance to calculate the scale of my image
 
    <figure class="app-shot">
      <Image src={manualCalibration} alt="The Analysis and postprocessing parameters panel in manual-calibration mode, with the Open Calibration Helper button and the Known (mm) field set to 100 and the Pixels field set to 2401." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
-     <figcaption><span class="fig-label">FIG_03 · Manual calibration</span><span>Manual calibration, with Known (mm) and Pixels filled in.</span></figcaption>
+     <figcaption><span class="fig-label">FIG_04 · Manual calibration</span><span>Manual calibration, with Known (mm) and Pixels filled in.</span></figcaption>
    </figure>
 
 5. #### Check the parameters
@@ -191,7 +196,7 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 
    <figure class="app-shot">
      <Image src={selectPlantRoi} alt="The Select Plant ROI window showing a plate with several seedlings and an ArUco marker, with a green rectangle drawn around one plant. The text at top reads Selection made, ENTER: confirm, R: redo, Q: quit." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
-     <figcaption><span class="fig-label">FIG_04 · Select Plant ROI</span><span>The Select Plant ROI window with a plant selected.</span></figcaption>
+     <figcaption><span class="fig-label">FIG_05 · Select Plant ROI</span><span>The Select Plant ROI window with a plant selected.</span></figcaption>
    </figure>
 
 8. #### Click the root origin
@@ -226,7 +231,7 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
          <span class="shot-label bad">Bad selection</span>
        </div>
      </div>
-     <figcaption><span class="fig-label">FIG_05 · Select Root Origin</span></figcaption>
+     <figcaption><span class="fig-label">FIG_06 · Select Root Origin</span></figcaption>
    </figure>
 
    On the bad selection, the root origin was selected based on the original seed position, however shift in the plants position during growth caused the root to be established above the selected point, causing any measured root growth above it to be discarded. Use the slider on the top of the window to go through the whole movie and accurately select the root origin.
@@ -260,7 +265,10 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
    Number** field, so its results can replace an earlier single-plant run with the
    same number in post-processing. The **Processing limit** is applied the same way as for **Analyze Plant** (see Step 5).
 
-   <div class="placeholder-shot">[SCREENSHOT: Confirm Plant ROIs window]</div>
+   <figure class="app-shot">
+     <Image src={confirmPlantRois} alt="The Confirm Plant ROIs window showing the last frame of a plate with green numbered boxes, 1 to 10 along the top row and 11 to 18 along the bottom row, and the key hints for drawing, moving, resizing, deleting, confirming, cancelling and toggling the segmentation along the bottom." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
+     <figcaption><span class="fig-label">FIG_07 · Confirm Plant ROIs</span><span>The Confirm Plant ROIs window with the auto-proposed boxes.</span></figcaption>
+   </figure>
 
 2. Edit the boxes:
 
@@ -322,7 +330,7 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
 
     <figure class="app-shot">
       <Image src={analysisOverview} alt="The Analysis Overview tab of the ChronoRootAnalysis window. A table with columns Experiment, Camera, Plant Number, Result ID, Error Rate, Status and Finish Date lists three finished plants, and the buttons Refresh, Open Path, Remove Plant, Repeat Analysis and Process all plants run along the bottom." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
-      <figcaption><span class="fig-label">FIG_06 · Analysis Overview</span><span>The Analysis Overview tab with three finished plants.</span></figcaption>
+      <figcaption><span class="fig-label">FIG_08 · Analysis Overview</span><span>The Analysis Overview tab with three finished plants.</span></figcaption>
     </figure>
 
 11. #### Inspect plants on the Plant Overlay tab
@@ -347,7 +355,7 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
 
     <figure class="app-shot">
       <Image src={plantOverlay} alt="The Plant Overlay tab of the ChronoRootAnalysis window. On the left, a plant image with the tracked root drawn in yellow and red and the root start marked by a cyan dot. On the right, a summary plot titled 1_cam_1_plant_2 shows main root length, lateral roots length and hypocotyl length in millimetres over elapsed time, with the number of lateral roots below. The Overlay Image checkbox is ticked, and the buttons Refresh, Open Folder, View full sequence, Redo Analysis and Remove Plant run along the bottom." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
-      <figcaption><span class="fig-label">FIG_07 · Plant Overlay</span><span>The Plant Overlay tab with the overlay on and the summary plot on the right.</span></figcaption>
+      <figcaption><span class="fig-label">FIG_09 · Plant Overlay</span><span>The Plant Overlay tab with the overlay on and the summary plot on the right.</span></figcaption>
     </figure>
 
 12. #### Process all plants
@@ -376,7 +384,7 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
 
     <figure class="app-shot">
       <Image src={reportTab} alt="The Report tab of the ChronoRootAnalysis window showing a line chart titled Main Root Length Over Time, with elapsed time in hours on the x-axis and main root length in millimetres on the y-axis. Two series are plotted, one labelled 1 with a shaded band and one labelled Col0. A dropdown at the bottom selects the figure, with the buttons Open Report Path and Refresh beside it." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
-      <figcaption><span class="fig-label">FIG_08 · Report tab</span><span>The Report tab showing a generated figure.</span></figcaption>
+      <figcaption><span class="fig-label">FIG_10 · Report tab</span><span>The Report tab showing a generated figure.</span></figcaption>
     </figure>
 
 </Steps>
