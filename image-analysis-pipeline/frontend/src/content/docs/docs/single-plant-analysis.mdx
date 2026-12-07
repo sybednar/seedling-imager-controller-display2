@@ -248,23 +248,23 @@ Everything in this part happens on the **Plant Analysis** tab, under the heading
 Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze Plant** for each plant.
 
 1. A **"Confirm Plant ROIs"** window shows the last frame with a box auto-proposed
-   for each plant: the bounding box (plus a 20 px margin) of the plant's connected
-   component in the last frame's segmentation, starting from each seed. Seeds are
-   taken from the first frame as well as the last, because growth can cover a seed
-   by the end; a first-frame seed that falls outside any plant piece is matched to the
-   nearest one within 200 px that already has a seed, or is at least 200 px in area
-   and includes seed, hypocotyl, leaf or petiole (never an unseeded loose root or speck). Because seeds are often detached from their roots, any
-   unseeded piece of at least 200 px within 300 px is attached to its nearest seed.
-   Touching plants merge into one box. A short on-screen notice reports roots/shoots
-   attached to seeds, seeds matched to nearby growth, first-frame seeds with no plant nearby, and large roots/shoots
-   left out as too far from any seed (it disappears after about 8 seconds). Check
-   every box and split or redraw by hand where needed.
-   Plants are numbered **top row first (left to right), then bottom row (left to
-   right)**: rows are split at the middle of the image by each box's vertical midpoint
-   (exactly on the middle counts as top), and the numbers shown on the boxes are the
-   final ones. Batch Analyze numbers plants 1..N by position and ignores the **Plant
-   Number** field, so its results can replace an earlier single-plant run with the
-   same number in post-processing. The **Processing limit** is applied the same way as for **Analyze Plant** (see Step 5).
+   for each plant. Seeds are taken from the first frame as well as the last, because
+   growth can cover a seed by the end; a first-frame seed that falls outside any
+   plant piece is matched to the nearest one within 200 px that already has a seed,
+   or is at least 200 px in area and includes seed, hypocotyl, leaf or petiole
+   (never an unseeded loose root or speck). Check every box and split or redraw by
+   hand where needed. Plants are numbered **top row first (left to right), then
+   bottom row (left to right)**: rows are split at the middle of the image by each
+   box's vertical midpoint (exactly on the middle counts as top), and the numbers
+   shown on the boxes are the final ones. Batch Analyze numbers plants 1..N by
+   position and ignores the **Plant Number** field, so its results can replace an
+   earlier single-plant run with the same number in post-processing. The
+   **Processing limit** is applied the same way as for **Analyze Plant** (see Step 5).
+
+   <Aside type="caution" title="Warning">
+   Touching plants merge into one box, so be sure to inspect each proposed box and
+   redraw/discard inaccurate boxes.
+   </Aside>
 
    <figure class="app-shot">
      <Image src={confirmPlantRois} alt="The Confirm Plant ROIs window showing the last frame of a plate with green numbered boxes, 1 to 10 along the top row and 11 to 18 along the bottom row, and the key hints for drawing, moving, resizing, deleting, confirming, cancelling and toggling the segmentation along the bottom." widths={[800, 1200, 1600]} sizes="(min-width: 50rem) 700px, 100vw" />
