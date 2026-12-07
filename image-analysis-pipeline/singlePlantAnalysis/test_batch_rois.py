@@ -248,6 +248,59 @@ class ComponentRoiTests(unittest.TestCase):
         self.assertEqual(d['boxes'], [])
         self.assertEqual(d['n_anchors_dropped'], 1)
 
+    def test_first_frame_seed_does_not_snap_to_loose_root(self):
+        self.seed(50, 100)                        # plant with seed and shoot
+        self.m[70:90, 109] = 4
+        self.m[150:380, 105:108] = 1              # its detached root (690 px)
+        path = self.save()
+        d = cr.propose_component_boxes_detail(path, first_seg=self.first_mask((50, 100), (250, 130)))
+        self.assertEqual(d['boxes'], cr.propose_component_boxes(path))
+        self.assertEqual(len(d['boxes']), 1)
+
+    def test_first_frame_seed_does_not_snap_to_speck(self):
+        self.m[250:252, 100:102] = 4              # 4 px
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((220, 90)))
+        self.assertEqual(d['boxes'], [])
+        self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (0, 1))
+
+    def test_first_frame_seed_skips_nearer_speck_for_real_plant(self):
+        self.m[232:234, 109:111] = 4              # speck right beside the old seed spot
+        self.m[100:200, 100:110] = 4              # the plant, farther away
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((210, 100)))
+        (y0, y1, x0, x1), = d['boxes']
+        self.assertLessEqual(y0, 100)
+        self.assertLess(y1, 232)
+
+    def test_first_frame_seed_snaps_to_small_piece_with_last_frame_seed(self):
+        self.seed(250, 100, size=8)               # 64 px, under the speck size
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((220, 90)))
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (1, 0))
+
+    def test_snap_distance_limit_is_200_px(self):
+        self.m[10:130, 10:20] = 4                 # lowest pixel row 129
+        near = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((310, 5)))
+        far = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((325, 5)))
+        self.assertEqual((len(near['boxes']), len(far['boxes'])), (1, 0))
+        self.assertEqual(far['n_anchors_dropped'], 1)
+
+    def test_first_frame_seed_snaps_to_any_shoot_class(self):
+        for cls in (3, 4, 5, 6):
+            self.m[:] = 0
+            if cls == 3:                          # seed bits too small to count as seeds
+                self.m[250:350, 100:103] = 1
+                self.m[250:253, 100:103] = 3
+            else:
+                self.m[250:270, 100:112] = cls    # 240 px
+            d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((220, 90)))
+            self.assertEqual((len(d['boxes']), d['n_anchors_snapped']), (1, 1), cls)
+
+    def test_loose_root_still_attaches_beyond_snap_distance(self):
+        self.seed(20, 100)
+        self.m[290:390, 105:108] = 1              # 251 px below the seed
+        (y0, y1, x0, x1), = cr.propose_component_boxes(self.save(), margin=0)
+        self.assertEqual(y1, 390)
+
     def test_touching_plants_get_one_box_and_no_merge_count(self):
         self.seed(200, 100)
         self.seed(200, 125)

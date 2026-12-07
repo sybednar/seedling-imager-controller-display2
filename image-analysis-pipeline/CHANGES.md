@@ -1,3 +1,16 @@
+# Changes — 2026-12-07
+
+## First-frame seed anchors no longer snap to specks or loose roots
+
+- **Bug:** a first-frame seed with nothing under it in the last frame snapped to the nearest
+  plant pixel within 300 px, so it could box a few-pixel speck, or seed a plant's detached
+  root and split that plant into two boxes.
+- **Fix:** it now snaps only to a component that is already seeded, or is >= 200 px and has
+  seed, hypocotyl, leaf or petiole pixels, within 200 px (`max_snap_distance`). Otherwise it
+  is dropped (shown in the on-screen notice when any boxes are proposed). Root attachment still uses 300 px.
+- A very small seedling (< 200 px) that is not under its first-frame seed position and has no
+  seed visible in the last frame now gets no box.
+
 # Changes — 2026-12-02
 
 ## Batch Analyze anchors plant boxes on first-frame seeds

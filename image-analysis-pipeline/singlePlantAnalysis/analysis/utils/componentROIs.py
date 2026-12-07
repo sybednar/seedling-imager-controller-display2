@@ -16,6 +16,7 @@ from analysis.utils import boxEdit
 
 SEED_CLASS = 3
 PLANT_CLASSES = (1, 2, 3, 4, 5, 6)
+SHOOT_OR_SEED_CLASSES = (3, 4, 5, 6)
 
 
 def _nearest_label(labels, x, y, max_distance):
@@ -36,7 +37,7 @@ def _nearest_label(labels, x, y, max_distance):
 
 def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
                                    min_attach_area=200, max_attach_distance=300,
-                                   first_seg=None):
+                                   first_seg=None, max_snap_distance=200):
     """Propose boxes and report how they were formed.
 
     Seeds are often tiny blobs detached from their roots, so non-seeded plant
@@ -55,10 +56,12 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
 
     ``first_seg`` (same kinds) is the first frame's mask. Seeds can be covered by
     growth by the last frame, so each qualifying first-frame seed blob's centroid
-    is an anchor: it seeds the last-frame component containing it, or the nearest
-    one within ``max_attach_distance`` (``n_anchors_snapped``); an anchor with
-    nothing in range is ``n_anchors_dropped``. Last-frame seed blobs still seed
-    their components. Touching plants share one component and so one box; the
+    is an anchor: it seeds the last-frame component containing it, or snaps to the
+    nearest eligible one within ``max_snap_distance`` (``n_anchors_snapped``); an
+    anchor with none in range is ``n_anchors_dropped``. Eligible means already
+    seeded, or at least ``min_attach_area`` px with some seed, hypocotyl, leaf or
+    petiole pixels, so a stray anchor cannot snap to an unseeded speck or loose
+    root. Last-frame seed blobs still seed their components. Touching plants share one component and so one box; the
     confirm screen shows that, so it is not reported. An unreadable, missing or differently sized ``first_seg`` is ignored.
     """
     out = {'boxes': [], 'n_seed_blobs': 0, 'n_components_with_seed': 0,
@@ -75,6 +78,7 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     seeds = (mask == SEED_CLASS).astype(np.uint8)
     n, seed_labels, seed_stats, _ = cv2.connectedComponentsWithStats(seeds, connectivity=8)
     seeded_set = set()
+    to_snap = []                    # first-frame anchors that fell on background
 
     first = cv2.imread(first_seg, cv2.IMREAD_GRAYSCALE) if isinstance(first_seg, str) else first_seg
     if first is not None and first.shape[:2] == (h, w):
@@ -87,12 +91,9 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
             y = min(h - 1, int(round(f_cent[i][1])))
             lab = int(labels[y, x])
             if lab == 0:
-                lab = _nearest_label(labels, x, y, max_attach_distance)
-                if lab == 0:
-                    out['n_anchors_dropped'] += 1
-                    continue
-                out['n_anchors_snapped'] += 1
-            seeded_set.add(lab)
+                to_snap.append((x, y))
+            else:
+                seeded_set.add(lab)
 
     for i in range(1, n):
         if seed_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
@@ -100,6 +101,20 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
         out['n_seed_blobs'] += 1
         ys, xs = np.nonzero(seed_labels == i)
         seeded_set.add(int(labels[ys[0], xs[0]]))
+
+    # Snap only after every directly seeded component is known.
+    if to_snap:
+        shoot = set(np.unique(labels[np.isin(mask, SHOOT_OR_SEED_CLASSES)]).tolist())
+        eligible = seeded_set | {c for c in shoot
+                                 if c and stats[c, cv2.CC_STAT_AREA] >= min_attach_area}
+        targets = np.where(np.isin(labels, list(eligible)), labels, 0)
+        for x, y in to_snap:
+            lab = _nearest_label(targets, x, y, max_snap_distance)
+            if lab == 0:
+                out['n_anchors_dropped'] += 1
+                continue
+            out['n_anchors_snapped'] += 1
+            seeded_set.add(lab)
     seeded = sorted(seeded_set)
     out['n_components_with_seed'] = len(seeded)
 
