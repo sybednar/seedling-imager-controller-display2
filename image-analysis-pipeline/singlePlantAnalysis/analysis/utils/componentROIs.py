@@ -17,6 +17,7 @@ from analysis.utils import boxEdit
 SEED_CLASS = 3
 PLANT_CLASSES = (1, 2, 3, 4, 5, 6)
 SHOOT_OR_SEED_CLASSES = (3, 4, 5, 6)
+TINY_BOX_SIDE = 90   # px; a nested box is dropped only if both sides are under this
 
 
 def _nearest_label(labels, x, y, max_distance):
@@ -33,6 +34,23 @@ def _nearest_label(labels, x, y, max_distance):
     if d2[k] > max_distance ** 2:
         return 0
     return int(crop[ys[k], xs[k]])
+
+
+def _drop_inner_boxes(boxes):
+    """Drop tiny boxes [y0, y1, x0, x1] lying wholly inside another (edges may touch).
+
+    Larger inner boxes are kept: they are usually separate plants that a
+    neighbour's wide box happens to cover. Of identical tiny boxes the first is kept.
+    """
+    def inside(a, b):
+        return a[0] >= b[0] and a[1] <= b[1] and a[2] >= b[2] and a[3] <= b[3]
+
+    def tiny(a):
+        return a[1] - a[0] < TINY_BOX_SIDE and a[3] - a[2] < TINY_BOX_SIDE
+
+    return [a for i, a in enumerate(boxes)
+            if not tiny(a) or not any(inside(a, b) and (a != b or j < i)
+                                      for j, b in enumerate(boxes) if j != i)]
 
 
 def _unmatched_anchors(anchors, seed_labels, visible, max_distance):
@@ -72,7 +90,9 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     (qualifying class-3 blobs in the last frame), ``n_components_with_seed``,
     ``n_attached`` (components attached to a seeded one), ``n_unattached`` (large
     components farther than ``max_attach_distance`` from every seed) and
-    ``n_specks_ignored`` (components under ``min_attach_area``).
+    ``n_specks_ignored`` (components under ``min_attach_area``). A box under
+    ``TINY_BOX_SIDE`` px on both sides lying wholly inside another is removed
+    (``n_inner_removed``).
 
     ``seg`` is a path or an already-read grayscale mask array.
 
@@ -92,7 +112,8 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     out = {'boxes': [], 'n_seed_blobs': 0, 'n_components_with_seed': 0,
            'n_attached': 0, 'n_unattached': 0,
            'n_specks_ignored': 0,
-           'n_anchors_snapped': 0, 'n_anchors_dropped': 0}
+           'n_anchors_snapped': 0, 'n_anchors_dropped': 0,
+           'n_inner_removed': 0}
     mask = cv2.imread(seg, cv2.IMREAD_GRAYSCALE) if isinstance(seg, str) else seg
     if mask is None:
         return out
@@ -187,7 +208,9 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
 
     boxes = [[max(0, e[0] - margin), min(h, e[1] + margin),
               max(0, e[2] - margin), min(w, e[3] + margin)] for e in extent.values()]
-    out['boxes'] = boxEdit.renumber(boxes, h)
+    kept = _drop_inner_boxes(boxes)
+    out['n_inner_removed'] = len(boxes) - len(kept)
+    out['boxes'] = boxEdit.renumber(kept, h)
     return out
 
 
@@ -206,7 +229,8 @@ def proposal_notice(detail):
     """Short on-screen text (lines of <= 60 chars joined by newlines) describing
     a proposal; None when no boxes were proposed. Warnings appear only when they
     apply: first-frame seeds matched to nearby growth or left without a plant,
-    roots/shoots attached to seeds, and pieces left out for size or distance."""
+    roots/shoots attached to seeds, tiny inner boxes removed, and pieces left
+    out for size or distance."""
     n = len(detail['boxes'])
     if n == 0:
         return None
@@ -217,6 +241,8 @@ def proposal_notice(detail):
         lines.append("%d seeds matched to nearby growth" % detail['n_anchors_snapped'])
     if detail.get('n_anchors_dropped', 0) > 0:
         lines.append("%d first-frame seeds had no plant nearby" % detail['n_anchors_dropped'])
+    if detail.get('n_inner_removed', 0) > 0:
+        lines.append("%d tiny boxes inside another box were removed" % detail['n_inner_removed'])
     k = detail['n_unattached']
     if k > 0:
         lines.append("%d roots/shoots too far from any seed were left out" % k)

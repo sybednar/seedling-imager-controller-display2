@@ -339,6 +339,36 @@ class ComponentRoiTests(unittest.TestCase):
             d = cr.propose_component_boxes_detail(self.save(), first_seg=first)
             self.assertEqual(len(d['boxes']), boxes, seed_x)
 
+    def test_box_fully_inside_another_is_removed(self):
+        self.seed(100, 100)
+        self.m[100:300, 100:103] = 4              # L-shaped plant: wide, tall box
+        self.m[297:300, 100:200] = 1
+        self.seed(180, 150, size=10)              # separate seeded piece inside it
+        d = cr.propose_component_boxes_detail(self.save())
+        self.assertEqual(d['boxes'], [[80, 320, 80, 220]])
+        self.assertEqual(d['n_inner_removed'], 1)
+
+    def test_partly_overlapping_boxes_are_both_kept(self):
+        self.seed(100, 100)
+        self.seed(110, 130)                       # boxes overlap, neither inside
+        d = cr.propose_component_boxes_detail(self.save())
+        self.assertEqual((len(d['boxes']), d['n_inner_removed']), (2, 0))
+
+    def test_drop_inner_boxes(self):
+        big, mid, small = [0, 100, 0, 100], [10, 50, 10, 50], [20, 30, 20, 30]
+        self.assertEqual(cr._drop_inner_boxes([small, big, mid]), [big])   # nested chain
+        self.assertEqual(cr._drop_inner_boxes([mid, list(mid)]), [mid])    # keep one twin
+        edge = [0, 40, 0, 40]                                              # shares edges
+        self.assertEqual(cr._drop_inner_boxes([big, edge]), [big])
+        out = [50, 101, 0, 40]                                             # 1 px outside
+        self.assertEqual(cr._drop_inner_boxes([big, out]), [big, out])
+
+    def test_only_tiny_inner_boxes_are_removed(self):
+        big = [0, 400, 0, 400]
+        self.assertEqual(cr._drop_inner_boxes([big, [10, 99, 10, 99]]), [big])   # 89 x 89
+        for inner in ([10, 100, 10, 50], [10, 50, 10, 100], [10, 300, 10, 200]):
+            self.assertEqual(cr._drop_inner_boxes([big, inner]), [big, inner], inner)
+
     def test_touching_plants_get_one_box_and_no_merge_count(self):
         self.seed(200, 100)
         self.seed(200, 125)
@@ -407,6 +437,14 @@ class NoticeTests(unittest.TestCase):
         t = cr.proposal_notice(det)
         self.assertIn("3 seeds matched to nearby growth", t)
         self.assertIn("1 first-frame seeds had no plant nearby", t)
+        self.assertTrue(all(len(line) <= 60 for line in t.split("\n")))
+
+    def test_removed_inner_boxes_mentioned_only_when_present(self):
+        self.assertNotIn("inside", cr.proposal_notice(self.d(2)))
+        det = self.d(2)
+        det['n_inner_removed'] = 3
+        t = cr.proposal_notice(det)
+        self.assertIn("3 tiny boxes inside another box were removed", t)
         self.assertTrue(all(len(line) <= 60 for line in t.split("\n")))
 
     def test_specks_not_mentioned_in_notice(self):

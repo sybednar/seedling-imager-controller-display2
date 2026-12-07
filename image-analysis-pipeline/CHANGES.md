@@ -1,5 +1,12 @@
 # Changes — 2026-12-07
 
+## Batch Analyze removes tiny boxes nested inside another box
+
+- A proposed box under 90 px on both sides that lies wholly inside another is removed (mostly
+  a detached seed beside its own plant), and the on-screen notice counts them.
+- Larger inner boxes are kept: on real plates they were separate plants covered by a
+  neighbour's wide box.
+
 ## Batch Analyze no longer counts a visible seed twice
 
 - **Bug:** a seed lying just apart from its root got its own tiny box, and its first-frame
