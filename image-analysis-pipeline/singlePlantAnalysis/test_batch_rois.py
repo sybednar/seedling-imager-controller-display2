@@ -273,7 +273,7 @@ class ComponentRoiTests(unittest.TestCase):
 
     def test_first_frame_seed_snaps_to_small_piece_with_last_frame_seed(self):
         self.seed(250, 100, size=8)               # 64 px, under the speck size
-        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((220, 90)))
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((150, 90)))
         self.assertEqual(len(d['boxes']), 1)
         self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (1, 0))
 
@@ -300,6 +300,44 @@ class ComponentRoiTests(unittest.TestCase):
         self.m[290:390, 105:108] = 1              # 251 px below the seed
         (y0, y1, x0, x1), = cr.propose_component_boxes(self.save(), margin=0)
         self.assertEqual(y1, 390)
+
+    def test_visible_seed_beside_root_is_not_counted_twice(self):
+        self.m[100:300, 105:110] = 4              # root/shoot, no seed of its own
+        self.seed(200, 120, size=10)              # the seed, now detached beside it
+        path = self.save()
+        d = cr.propose_component_boxes_detail(path, first_seg=self.first_mask((200, 105), size=10))
+        self.assertEqual(d['boxes'], cr.propose_component_boxes(path))
+        self.assertEqual(len(d['boxes']), 1)
+        self.assertEqual((d['n_anchors_snapped'], d['n_anchors_dropped']), (0, 0))
+
+    def test_one_visible_seed_accounts_for_only_one_first_frame_seed(self):
+        self.seed(200, 100, size=10)              # neighbour's seed, still visible
+        self.m[150:300, 135:141] = 4              # plant whose own seed got covered
+        first = self.first_mask((200, 100), (200, 133), size=10)
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=first)
+        self.assertEqual(len(d['boxes']), 2)
+
+    def test_visible_seed_farther_than_50_px_does_not_claim_anchor(self):
+        self.seed(200, 180, size=10)
+        self.m[150:300, 105:111] = 4              # covered seed, other seed 75 px away
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=self.first_mask((200, 103), size=10))
+        self.assertEqual(len(d['boxes']), 2)
+
+    def test_closest_pair_takes_the_visible_seed_first(self):
+        self.m[200:210, 100:110] = 3              # visible seed
+        self.m[100:185, 102:108] = 4              # plant whose seed got covered
+        first = self.first_mask((165, 100), (200, 100), size=10)
+        d = cr.propose_component_boxes_detail(self.save(), first_seg=first)
+        self.assertEqual(len(d['boxes']), 2)
+
+    def test_same_seed_distance_limit_is_50_px(self):
+        first = self.first_mask((200, 100), size=11)    # centre (x 105, y 205)
+        for seed_x, boxes in ((155, 1), (156, 2)):      # 50 px, then 51 px away
+            self.m[:] = 0
+            self.m[150:300, 102:108] = 4
+            self.m[200:210, seed_x:seed_x + 10] = 3
+            d = cr.propose_component_boxes_detail(self.save(), first_seg=first)
+            self.assertEqual(len(d['boxes']), boxes, seed_x)
 
     def test_touching_plants_get_one_box_and_no_merge_count(self):
         self.seed(200, 100)

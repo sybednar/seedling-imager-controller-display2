@@ -1,5 +1,13 @@
 # Changes — 2026-12-07
 
+## Batch Analyze no longer counts a visible seed twice
+
+- **Bug:** a seed lying just apart from its root got its own tiny box, and its first-frame
+  position also seeded the root, giving a second box around the first.
+- **Fix:** each first-frame seed is first paired with a seed still visible within 50 px in the
+  last frame (closest pairs first, one each) and, if paired, ignored. Unpaired ones behave
+  as before. A seed that moved more than 50 px can still be counted twice.
+
 ## First-frame seed anchors no longer snap to specks or loose roots
 
 - **Bug:** a first-frame seed with nothing under it in the last frame snapped to the nearest

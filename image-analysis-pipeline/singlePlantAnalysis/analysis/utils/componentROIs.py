@@ -35,9 +35,31 @@ def _nearest_label(labels, x, y, max_distance):
     return int(crop[ys[k], xs[k]])
 
 
+def _unmatched_anchors(anchors, seed_labels, visible, max_distance):
+    """Anchors left after pairing each with one visible seed blob, closest first.
+
+    A first-frame seed still visible within ``max_distance`` px is the same seed,
+    already counted by the last frame, so it must not seed a second component.
+    """
+    ys, xs = np.nonzero(np.isin(seed_labels, visible))
+    blob = seed_labels[ys, xs]
+    pairs = []
+    for a, (x, y) in enumerate(anchors):
+        d2 = (ys - y) ** 2 + (xs - x) ** 2
+        for k in np.nonzero(d2 <= max_distance ** 2)[0]:
+            pairs.append((int(d2[k]), a, int(blob[k])))
+    used_anchors, used_blobs = set(), set()
+    for _, a, b in sorted(pairs):
+        if a not in used_anchors and b not in used_blobs:
+            used_anchors.add(a)
+            used_blobs.add(b)
+    return [p for a, p in enumerate(anchors) if a not in used_anchors]
+
+
 def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
                                    min_attach_area=200, max_attach_distance=300,
-                                   first_seg=None, max_snap_distance=200):
+                                   first_seg=None, max_snap_distance=200,
+                                   same_seed_distance=50):
     """Propose boxes and report how they were formed.
 
     Seeds are often tiny blobs detached from their roots, so non-seeded plant
@@ -56,13 +78,16 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
 
     ``first_seg`` (same kinds) is the first frame's mask. Seeds can be covered by
     growth by the last frame, so each qualifying first-frame seed blob's centroid
-    is an anchor: it seeds the last-frame component containing it, or snaps to the
+    is an anchor. An anchor with a last-frame seed blob within
+    ``same_seed_distance`` is that same seed and is ignored (one blob accounts for
+    one anchor). Otherwise it seeds the last-frame component containing it, or snaps to the
     nearest eligible one within ``max_snap_distance`` (``n_anchors_snapped``); an
     anchor with none in range is ``n_anchors_dropped``. Eligible means already
     seeded, or at least ``min_attach_area`` px with some seed, hypocotyl, leaf or
     petiole pixels, so a stray anchor cannot snap to an unseeded speck or loose
-    root. Last-frame seed blobs still seed their components. Touching plants share one component and so one box; the
-    confirm screen shows that, so it is not reported. An unreadable, missing or differently sized ``first_seg`` is ignored.
+    root. Last-frame seed blobs still seed their components. Touching plants share
+    one component and so one box; the confirm screen shows that, so it is not
+    reported. An unreadable, missing or differently sized ``first_seg`` is ignored.
     """
     out = {'boxes': [], 'n_seed_blobs': 0, 'n_components_with_seed': 0,
            'n_attached': 0, 'n_unattached': 0,
@@ -80,27 +105,24 @@ def propose_component_boxes_detail(seg, min_seed_area=30, margin=20,
     seeded_set = set()
     to_snap = []                    # first-frame anchors that fell on background
 
+    visible = [i for i in range(1, n) if seed_stats[i, cv2.CC_STAT_AREA] >= min_seed_area]
+    for i in visible:
+        out['n_seed_blobs'] += 1
+        ys, xs = np.nonzero(seed_labels == i)
+        seeded_set.add(int(labels[ys[0], xs[0]]))
+
     first = cv2.imread(first_seg, cv2.IMREAD_GRAYSCALE) if isinstance(first_seg, str) else first_seg
     if first is not None and first.shape[:2] == (h, w):
         fn, _, f_stats, f_cent = cv2.connectedComponentsWithStats(
             (first == SEED_CLASS).astype(np.uint8), connectivity=8)
-        for i in range(1, fn):
-            if f_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
-                continue
-            x = min(w - 1, int(round(f_cent[i][0])))
-            y = min(h - 1, int(round(f_cent[i][1])))
+        anchors = [(min(w - 1, int(round(f_cent[i][0]))), min(h - 1, int(round(f_cent[i][1]))))
+                   for i in range(1, fn) if f_stats[i, cv2.CC_STAT_AREA] >= min_seed_area]
+        for x, y in _unmatched_anchors(anchors, seed_labels, visible, same_seed_distance):
             lab = int(labels[y, x])
             if lab == 0:
                 to_snap.append((x, y))
             else:
                 seeded_set.add(lab)
-
-    for i in range(1, n):
-        if seed_stats[i, cv2.CC_STAT_AREA] < min_seed_area:
-            continue
-        out['n_seed_blobs'] += 1
-        ys, xs = np.nonzero(seed_labels == i)
-        seeded_set.add(int(labels[ys[0], xs[0]]))
 
     # Snap only after every directly seeded component is known.
     if to_snap:
