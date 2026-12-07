@@ -253,7 +253,8 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
    within 50 px in the last frame counts as that same seed (one each). Otherwise, a first-frame
    seed that falls outside any plant piece is matched to the nearest one within 200 px that already has a seed,
    or is at least 200 px in area and includes seed, hypocotyl, leaf or petiole
-   (never an unseeded loose root or speck). Check every box and split or redraw by
+   (never an unseeded loose root or speck). A tiny box (under 90 px on each side) that
+   lies wholly inside another box is removed. Check every box and split or redraw by
    hand where needed. Plants are numbered **top row first (left to right), then
    bottom row (left to right)**: rows are split at the middle of the image by each
    box's vertical midpoint (exactly on the middle counts as top), and the numbers
