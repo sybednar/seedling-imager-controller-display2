@@ -252,7 +252,8 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
    component in the last frame's segmentation, starting from each seed. Seeds are
    taken from the first frame as well as the last, because growth can cover a seed
    by the end; a first-frame seed that falls outside any plant piece is matched to the
-   nearest one within 300 px. Because seeds are often detached from their roots, any
+   nearest one within 200 px that already has a seed, or is at least 200 px in area
+   and includes seed, hypocotyl, leaf or petiole (never an unseeded loose root or speck). Because seeds are often detached from their roots, any
    unseeded piece of at least 200 px within 300 px is attached to its nearest seed.
    Touching plants merge into one box. A short on-screen notice reports roots/shoots
    attached to seeds, seeds matched to nearby growth, first-frame seeds with no plant nearby, and large roots/shoots
