@@ -249,13 +249,15 @@ Use **Batch Analyze** to analyze the whole plate instead of repeating **Analyze 
 
 1. A **"Confirm Plant ROIs"** window shows the last frame with a box auto-proposed
    for each plant: the bounding box (plus a 20 px margin) of the plant's connected
-   component in the last frame's segmentation, starting from each seed; because
-   seeds are often detached from their roots, any unseeded piece of at least 200 px
-   within 300 px is attached to its nearest seed. Touching
-   plants merge into one box, so when a box holds several seed blobs (touching
-   plants, or one seed split into pieces) the screen says so; large roots/shoots too
-   far from any seed are left out and the screen says so (the notice disappears after
-   about 8 seconds). Check every box and split or redraw by hand where needed.
+   component in the last frame's segmentation, starting from each seed. Seeds are
+   taken from the first frame as well as the last, because growth can cover a seed
+   by the end; a first-frame seed that falls outside any plant piece is matched to the
+   nearest one within 300 px. Because seeds are often detached from their roots, any
+   unseeded piece of at least 200 px within 300 px is attached to its nearest seed.
+   Touching plants merge into one box. A short on-screen notice reports seeds matched
+   to nearby growth, first-frame seeds with no plant nearby, and large roots/shoots
+   left out as too far from any seed (it disappears after about 8 seconds). Check
+   every box and split or redraw by hand where needed.
    Plants are numbered **top row first (left to right), then bottom row (left to
    right)**: rows are split at the middle of the image by each box's vertical midpoint
    (exactly on the middle counts as top), and the numbers shown on the boxes are the
