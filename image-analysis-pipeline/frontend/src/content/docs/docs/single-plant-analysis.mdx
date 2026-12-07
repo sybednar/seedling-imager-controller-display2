@@ -559,6 +559,21 @@ Run the [Segmentation app](../segmentation/) first. The video folder needs `Segm
 </details>
 
 <details>
+<summary>"No ArUco marker detected, please use manual calibration instead."</summary>
+
+This appears when **Video has ArUco markers** is ticked and you press **Analyze Plant** or **Batch Analyze**. The analysis does not start. The text under that line says which check failed:
+
+- **"No marker was found in the first 20 images."** Only markers with IDs 0–6 from the `DICT_4X4_50` dictionary are detected, and only the first 20 images are scanned. Check that the marker is in view in those frames and is one of those IDs.
+- **"The detected marker is only N px wide (minimum 300 px)…"** The marker is too small in the image for a reliable scale.
+- **"Could not check for an ArUco marker (…)."** The check itself hit an error, shown in the brackets. This box is titled **ArUco detection failed**, and this text appears above the manual calibration line.
+
+In either case, untick **Video has ArUco markers** and use manual calibration (see Step 4).
+
+If the precheck window shows the green outline on something that is not your marker, choose **Cancel (use manual calibration)**.
+
+</details>
+
+<details>
 <summary>Scale looks wrong, or lengths are off by a constant factor</summary>
 
 The calibration is wrong. Check the ArUco checkbox against the marker actually in your images.
