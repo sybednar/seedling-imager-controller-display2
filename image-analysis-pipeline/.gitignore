@@ -9,3 +9,6 @@ tempCodeRunnerFile.*
 .ipynb_checkpoints/
 *.log
 docs/superpowers
+
+# Local working notes, not tracked
+/APP_USAGE_GUIDE.md
