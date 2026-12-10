@@ -4,6 +4,10 @@ A PyQt5 app that removes horizontal drift from a timelapse. It detects an ArUco
 marker in every frame and shifts each frame sideways so the marker sits where it
 was in the first frame.
 
+| Before alignment | After alignment |
+|:---:|:---:|
+| <img src="../frontend/src/assets/aligner-before.gif" alt="Timelapse of a plate before running the Image Aligner. The plate and its ArUco marker drift sideways between frames." width="333"> | <img src="../frontend/src/assets/aligner-after.gif" alt="The same timelapse after running the Image Aligner. The plate and its ArUco marker stay in place from frame to frame." width="333"> |
+
 This step is optional. Run it only if the plate or camera shifted sideways
 during the timelapse. If your frames are already lined up, go straight to
 `segmentationApp`.
