@@ -564,8 +564,8 @@ The result should look like this:
 1. Convert the selected images to NIfTI (`.nii.gz`) using the Jupyter notebook
    `trainerOrganization/PredToNii.ipynb`. It needs `nibabel`, `opencv-python`
    and `numpy`, and `jupyter` to open it (all installed in
-   [Local Step 6](#local-step-6-install-nnunetv2-and-dependencies)). If your
-   frames are TIFFs, use `tif_to_nii.py` instead, which also needs `tifffile`.
+   [Local Step 6](#local-step-6-install-nnunetv2-and-dependencies)). It reads
+   both PNG and TIFF frames and also imports `tifffile`.
 2. Open the original image and its corresponding segmentation mask in ITK-SNAP.
 3. Using the paintbrush tool, repaint the incorrectly labeled hypocotyl pixels
    from class `5` (leaf) to class `4` (hypocotyl).
@@ -729,7 +729,7 @@ These are the libraries the training workflow needs, and where each is used:
 | `nnunetv2` | `nnUNetv2_preprocess` and `nnUNetv2_train` | Local Steps 8–9 |
 | `huggingface_hub` | The `hf` command that downloads the dataset and `splits_final.json` | Local Steps 1 and 5 |
 | `nibabel`, `opencv-python`, `numpy` | NIfTI ↔ PNG conversion in the `trainerOrganization/` notebooks and `corrected_to_nnunet_cases.py` | Local Steps 3–4 |
-| `tifffile` | Only needed by `tif_to_nii.py` | Local Step 3 (TIFF inputs only) |
+| `tifffile` | Imported by `PredToNii.ipynb` (reads TIFF frames) | Local Step 3 |
 | `jupyter` | Running the `trainerOrganization/` notebooks | Local Steps 3–4 |
 
 ITK-SNAP (Local Step 3) is a separate desktop application, not a Python package.
