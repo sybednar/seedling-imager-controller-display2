@@ -83,8 +83,7 @@ Open items found while moving the pipeline into the monorepo (not applied):
   (`git sparse-checkout set image-analysis-pipeline`) would avoid that.
 - **Website moved to the monorepo** (`.github/workflows/deploy-site.yml`,
   `frontend/astro.config.mjs`). Remaining: set repo Settings > Pages > Source to
-  "GitHub Actions" after merging to `main`; the `frontend/design/*.html`
-  mockups still carry the old URLs.
+  "GitHub Actions" after merging to `main`.
 
 ## Report experiment filter / ArUco calibration — open follow-ups
 
