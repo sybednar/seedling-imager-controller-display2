@@ -32,6 +32,11 @@ const apps = [
 
 const whatsNew = [
   {
+    tag: 'Analysis',
+    title: 'New Batch Analyze Button',
+    body: 'Analyzes every plant on a plate in one go. It proposes a box around each plant for you to check and adjust, then runs them one after another, carrying on past any plant that fails.',
+  },
+  {
     tag: 'Model',
     title: 'Accurate Segmentation of Elongated Hypocotyls',
     body: 'The original model often mislabeled long hypocotyls, cutting them short and throwing off their length. The retrained model segments them correctly.',
@@ -331,6 +336,7 @@ const docs = [
   .grid3, .grid2 { display: grid; gap: 24px; list-style: none; margin: 0; padding: 0; }
   .grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
   .grid2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+  .grid2 > .card:last-child:nth-child(odd) { grid-column: 1 / -1; }
 
   /* docs cards (docs UI radius) */
   .doc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
