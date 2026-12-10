@@ -1,6 +1,6 @@
 # ChronoRoot 2.0 - Segmentation Module
 
-[![Hugging Face Models](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-yellow)](https://huggingface.co/ngaggion/models)
+[![Hugging Face Models](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-yellow)](https://huggingface.co/calvinyong1/arabidopsis-segmentation-model)
 
 This directory contains the AI-powered segmentation module for ChronoRoot 2.0, designed to automatically identify plant root structures from images.
 
@@ -15,7 +15,7 @@ The segmentation module uses a deep learning model to classify every pixel of ev
 5.  **Leaves** (including both cotyledons and true leaves)
 6.  **Petiole** (leaf attachment structures, not available in Tomato model)
 
-This application provides both a graphical user interface (GUI) and command-line interface (CLI) to manage and run segmentation and post-processing tasks on large datasets. The GUI is a monitor/queue window: the real work runs in a background process (`cli.py`) in the `ChronoRoot` conda environment.
+This application provides both a graphical user interface (GUI) and command-line interface (CLI) to manage and run segmentation and post-processing tasks on large datasets. The GUI is a monitor/queue window: the real work runs in a background process (`cli.py`) in the conda environment set in the GUI (default `ChronoRoot`).
 
 ### Directory Structure
 
@@ -24,8 +24,8 @@ segmentationApp/
 ├── bash_usage.sh             # Example bash script for demo processing
 ├── cli.py                    # Command-line interface for quick processing
 ├── download_weights.sh       # SCRIPT: Syncs model weights from Hugging Face
-├── models/                   # Contains pre-trained nnUNet models
-│   ├── Arabidopsis/          # (Populated after running download_weights.sh)
+├── models/                   # Pre-trained nnUNet models (not tracked in git; filled by download_weights.sh)
+│   ├── Arabidopsis/
 │   │   ├── dataset.json
 │   │   ├── plans.json
 │   │   └── fold_0/
@@ -66,7 +66,7 @@ To keep the repository lightweight and ensure version control efficiency, **mode
 
 ### Automatic Installation
 
-If you used the Conda Installer provided, the model weights should automatically be downloaded when the installer script it ran
+If you used the Conda Installer provided, the model weights should automatically be downloaded when the installer script is run.
 
 ### Manual Installation / Updating
 
@@ -265,7 +265,7 @@ The **`alpha`** value controls this smoothing. Defaults are **0.85 for Arabidops
 
 Changing alpha later only needs Stage 2, which is why **Update Alpha** is quick.
 
-Modifications on the post-processing script can allow the usage of different methods if needed. E.g. Tomato contains a different post-processing method that better suits its growth dynamics, as the plant moves faster and has more sudden changes in structure, where it does not stores the previous segmentations but the class presented to have class stability over time.
+`postprocess.py` has two methods (`--method {arabidopsis,tomato}`). The Tomato method is meant for a plant that moves faster and changes structure more suddenly: it first dilates each non-background class, applies the same temporal blend to the dilated masks, then cleans the result with a morphological closing of the binary mask. Note that `cli.py` (and so the GUI's background process) calls `postprocess()` without a method, so it always uses the default Arabidopsis method, even with `--model Tomato`. To use the Tomato method, run `python postprocess.py --method tomato` yourself. You can add further methods in the post-processing script if needed.
 
 ## Troubleshooting
 
@@ -287,7 +287,7 @@ This tool uses **nnUNet** ("no-new-Net"), a powerful, self-configuring framework
 
 ## Training Custom Models
 
-For a complete, step-by-step guide on creating your own datasets and training new models, please visit our **[Training Tutorial](https://chronoroot.github.io/tutorials/training_on_your_images/)**.
+For the complete, step-by-step guide to fine-tuning the model on your own corrected frames, see [`TRAINING.md`](TRAINING.md), or the [Training the Model](https://sybednar.github.io/seedling-imager-controller-display2/docs/training/) page on the project site. It also covers a full retrain from scratch.
 
 **Workflow Summary:**
 
@@ -295,11 +295,11 @@ For a complete, step-by-step guide on creating your own datasets and training ne
 2. **Active Sampling:** Select only the most informative "failure frames" for manual correction.
 3. **Annotation:** Refine labels using ITK-SNAP (NIfTI format).
 4. **Organization:** Structure the data for nnU-Net v2 using our provided Jupyter notebooks.
-5. **Training:** Run the standard nnU-Net 5-fold cross-validation.
+5. **Training:** Fine-tune fold 0 from the existing checkpoint (the app loads only fold 0), or run a full 5-fold retrain from scratch.
 
 ### Dataset Access
 
-Our complete annotated dataset (Arabidopsis & Tomato) is available on HuggingFace 🤗 for reference or pre-training: [https://huggingface.co/datasets/ngaggion/ChronoRoot2](https://huggingface.co/datasets/ngaggion/ChronoRoot2)
+This fork's annotated Arabidopsis dataset, including its correction cases, is on HuggingFace 🤗: [https://huggingface.co/datasets/calvinyong1/ArabidopsisDataset](https://huggingface.co/datasets/calvinyong1/ArabidopsisDataset). It builds on the original ChronoRoot2 annotations (Arabidopsis & Tomato): [https://huggingface.co/datasets/ngaggion/ChronoRoot2](https://huggingface.co/datasets/ngaggion/ChronoRoot2).
 
 ## Replacing or Adding Models
 
