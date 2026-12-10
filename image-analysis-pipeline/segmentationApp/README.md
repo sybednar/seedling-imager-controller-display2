@@ -265,7 +265,7 @@ The **`alpha`** value controls this smoothing. Defaults are **0.85 for Arabidops
 
 Changing alpha later only needs Stage 2, which is why **Update Alpha** is quick.
 
-`postprocess.py` has two methods (`--method {arabidopsis,tomato}`). The Tomato method is meant for a plant that moves faster and changes structure more suddenly: it first dilates each non-background class, applies the same temporal blend to the dilated masks, then cleans the result with a morphological closing of the binary mask. Note that `cli.py` (and so the GUI's background process) calls `postprocess()` without a method, so it always uses the default Arabidopsis method, even with `--model Tomato`. To use the Tomato method, run `python postprocess.py --method tomato` yourself. You can add further methods in the post-processing script if needed.
+`postprocess.py` has two methods (`--method {arabidopsis,tomato}`). The Tomato method is meant for a plant that moves faster and changes structure more suddenly: it first dilates each non-background class, applies the same temporal blend to the dilated masks, then cleans the result with a morphological closing of the binary mask. Note that `cli.py` (and so the GUI's background process) calls `postprocess()` without a method, so it always uses the default Arabidopsis method, even with `--model Tomato`. To use the Tomato method, run `python postprocess.py <image_folder> --method tomato` yourself (this does not update the GUI's status metadata). You can add further methods in the post-processing script if needed.
 
 ## Troubleshooting
 
