@@ -49,7 +49,7 @@ Raw timelapse images (PNG / TIF / TIFF, one folder per plate)
 **Window:** "Image Aligner", about 1000 × 500 px. Single screen, no tabs. **[SCREENSHOT: main window with 2–3 folders loaded, one Complete, one Aligning]**
 
 ### Requirements
-- An ArUco marker from the **`DICT_4X4_1000`** dictionary visible in the images (same marker family the Analysis app uses for scale calibration).
+- An ArUco marker from the **`DICT_4X4_50`** dictionary, with an ID from 0 to 6, visible in the images (same marker family the Analysis app uses for scale calibration).
 - Images are `.png`, `.tif` or `.tiff`, directly inside each folder.
 - **The marker must be detected in the first frame.** It is the reference. If it is not, the app warns "No ArUco marker detected in the first frame — images left unaligned." and writes unmodified copies.
 

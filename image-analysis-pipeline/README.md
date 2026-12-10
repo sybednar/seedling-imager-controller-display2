@@ -164,7 +164,7 @@ seedling-imager-controller-display2/        # repository root (Raspberry Pi imag
 Close and reopen your terminal, then try again. The installer adds conda to your shell profile, but it takes effect on the next session.
 
 **ArUco marker not detected**
-Ensure the printed marker uses the `DICT_4X4_250` dictionary (IDs 0–249). The marker must be at least 100×100 px in the captured image. ArUco detection does not require any additional system libraries.
+Ensure the printed marker uses the `DICT_4X4_50` dictionary with an ID from 0 to 6; other IDs, and markers from other dictionaries such as `DICT_4X4_1000`, are not detected. The marker must be at least 300 px wide in the captured image, otherwise the Analysis app will not start the analysis. ArUco detection does not require any additional system libraries.
 
 **QR code detection not working (older datasets)**
 Ensure `libzbar` is installed via Homebrew: `brew install zbar`. The `DYLD_LIBRARY_PATH` in the `.app` launcher points to `/opt/homebrew/lib` automatically. QR code support is retained for backward compatibility; new experiments should use ArUco markers.

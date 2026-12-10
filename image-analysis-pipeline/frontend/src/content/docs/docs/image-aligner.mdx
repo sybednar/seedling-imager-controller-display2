@@ -42,8 +42,8 @@ the plate or camera shifted sideways during the timelapse.
 
 ## Before You Start
 
-- An ArUco marker from the **`DICT_4X4_1000`** dictionary must be visible in the
-  images. This is the same marker family the Analysis app uses for scale calibration.
+- An ArUco marker from the **`DICT_4X4_50`** dictionary, with an ID from 0 to 6,
+  must be visible in the images. This is the same marker family the Analysis app uses for scale calibration.
 - Images are `.png`, `.tif` or `.tiff`, directly inside each plate folder.
 - **The marker must be detected in the first frame.** It is the reference. If it
   is not, the app warns "No ArUco marker detected in the first frame — images left
@@ -157,7 +157,7 @@ The marker is missing, occluded or out of focus in frame 1. Crop or re-shoot, or
 <details>
 <summary>Many "no marker detected" warnings</summary>
 
-The marker may be partly hidden, there may be glare, or the marker is from the wrong dictionary (it must be 4×4_1000).
+The marker may be partly hidden, there may be glare, or the marker is from the wrong dictionary (it must be `DICT_4X4_50`, with an ID from 0 to 6).
 
 </details>
 
