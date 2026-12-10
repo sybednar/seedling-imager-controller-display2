@@ -75,7 +75,6 @@ export default defineConfig({
         { label: 'Single Plant Analysis', slug: 'docs/single-plant-analysis' },
         { label: "What's New in This Fork", slug: 'docs/model-and-improvements' },
         { label: 'Training the Model', slug: 'docs/training' },
-        { label: 'Architecture Notes', slug: 'docs/architecture' },
       ],
     }),
   ],
