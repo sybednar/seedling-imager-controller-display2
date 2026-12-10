@@ -6,7 +6,7 @@ This directory contains the AI-powered segmentation module for ChronoRoot 2.0, d
 
 ## Overview
 
-The segmentation module uses a deep learning model to analyze infrared images and identify six distinct plant structures:
+The segmentation module uses a deep learning model to classify every pixel of every frame into one of these plant structures, then smooths the masks over time:
 
 1.  **Main root** (primary root axis)
 2.  **Lateral roots** (secondary roots)
@@ -15,7 +15,7 @@ The segmentation module uses a deep learning model to analyze infrared images an
 5.  **Leaves** (including both cotyledons and true leaves)
 6.  **Petiole** (leaf attachment structures, not available in Tomato model)
 
-This application provides both a graphical user interface (GUI) and command-line interface (CLI) to manage and run segmentation and post-processing tasks on large datasets.
+This application provides both a graphical user interface (GUI) and command-line interface (CLI) to manage and run segmentation and post-processing tasks on large datasets. The GUI is a monitor/queue window: the real work runs in a background process (`cli.py`) in the `ChronoRoot` conda environment.
 
 ### Directory Structure
 
@@ -23,7 +23,6 @@ This application provides both a graphical user interface (GUI) and command-line
 segmentationApp/
 ├── bash_usage.sh             # Example bash script for demo processing
 ├── cli.py                    # Command-line interface for quick processing
-├── config.json               # Stores user settings (Conda env, alpha, etc.)
 ├── download_weights.sh       # SCRIPT: Syncs model weights from Hugging Face
 ├── models/                   # Contains pre-trained nnUNet models
 │   ├── Arabidopsis/          # (Populated after running download_weights.sh)
@@ -42,7 +41,9 @@ segmentationApp/
 ├── run.py                    # The main GUI application
 ├── screenshots/
 │   └── MainScreen.png        # Screenshot of the GUI interface
+├── TRAINING.md               # nnU-Net fine-tuning workflow
 └── trainerOrganization/      # Tools for training custom models
+    ├── corrected_to_nnunet_cases.py
     ├── CreateArabidopsisDataset.ipynb
     ├── CreateTomatoDataset.ipynb
     ├── dataset_Arabidopsis.json
@@ -51,6 +52,13 @@ segmentationApp/
     └── train.sh
 
 ```
+
+## Requirements
+
+- Conda environment **ChronoRoot** with PyTorch and nnU-Net installed. If PyTorch is missing, the app shows "missing PyTorch … monitor mode only".
+- Model weights in `models/<Species>/` (see [Model Installation and Updates](#model-installation-and-updates)). The **Model** dropdown lists whatever folders exist there (currently Arabidopsis and Tomato).
+- Images directly inside each plate folder.
+- A GPU is recommended. The app requests CUDA; if that is unavailable it falls back to Apple MPS, then CPU. CPU is much slower.
 
 ## Model Installation and Updates
 
@@ -79,41 +87,89 @@ This script handles the connection to Hugging Face, checks for newer versions of
 
 ## How to Use (GUI Interface)
 
-![Main Interface](screenshots/MainScreen.png)
+![Segmentation window with several experiments loaded, showing a mix of statuses](../frontend/src/assets/segmentation-window.png)
 
-### Workflow Steps
+Launch the app from the "ChronoRoot Segmentation" shortcut created by the installer, or from a terminal:
 
-1. **Launch the App:**
-2. 
 ```bash
-# Run the GUI interface using Docker/Apptainer
-segmentation
-
-# Or run directly with Python
+conda activate ChronoRoot
+cd segmentationApp
 python run.py
 ```
 
-2. **Set Parameters (Top Bar):**
-   * **Alpha:** Set the alpha value for temporal post-processing.
-   * **Species:** Select the model (e.g., "arabidopsis" or "tomato"). Changing this automatically updates Alpha to a recommended default.
-   * **Fast Mode:** Check this to skip certain heavy computations for quicker results.
-   * **Hide Empty Folders:** Check this to filter out folders that contain no images.
-   * **Conda:** Enter the name of your Conda environment if you have a different local installation (default: `ChronoRoot`).
+### Workflow Steps
 
-3. **Load Experiment:** Click **"Load Experiment"** and select one or more root folders containing your experiment data. This is the main experiment directory (The one that has all the plate subdirectories in it)(e.g., `/path/to/Experiment_1/`).
-4. **Monitor & Process:**
-   * **Tooltips:** Hover over any button in the interface to see a detailed explanation of its function.
-   * **Context-Aware Actions:** The "Actions" column updates dynamically based on the folder's status:
-     * **Start Pipeline:** Runs full segmentation and post-processing for new folders.
-     * **Resume Pipeline:** Resumes processing from the last checkpoint if a folder is "Stalled".
-     * **Rerun Postprocessing:** Re-calculates temporal consistency using the current Alpha setting (skips the heavy segmentation step).
-     * **Mismatch Handling:** If you change the Model or Alpha settings, the interface detects the mismatch and offers specific options:
-       * *Rerun Pipeline:* Completely re-does segmentation with the new model.
-       * *Postproc Only:* Keeps the existing masks but updates the post-processing with the new Alpha.
-   * **Queue Management:** Use "Cancel" to remove individual items from the queue, or "Clear Queue" in the top bar to reset all pending tasks.
-   * **Cleanup:** Use **Remove** to hide a folder from the view, or **Clear Results** to permanently delete the generated segmentation files from the disk.
+1. **Choose the model:** Open the **Model** dropdown and pick your species. Switching the model sets **Alpha** automatically: Arabidopsis → **0.85**, Tomato → **0.60**.
 
-Follow the Segmentation Tutorial in our website for a complete walkthrough: [ChronoRoot Segmentation Tutorial](https://chronoroot.github.io/tutorials/segmentation/)
+2. **Load your experiment:** Click **Load Experiment** and pick one or more experiment folders (you can select several at once). This is the main experiment directory, the one that has all the plate subdirectories in it (e.g., `/path/to/Experiment_1/`).
+   * The folder name becomes the experiment name.
+   * Its immediate subfolders become the rows in the table.
+   * If a plate folder contains an `aligned` subfolder (output of the Image Aligner), that appears as an additional row labelled `<plate>/aligned`.
+
+3. **(Optional) Adjust the settings:** Change **Alpha**, **Fast Mode** or **Conda** if you need to (see the [Interface Reference](#interface-reference)). Systems without a compatible GPU, such as M-series MacBooks, should turn on **Fast Mode** to shorten segmentation time. Running segmentation on a CPU-only system is not recommended, because it is very slow.
+
+4. **Start the pipeline:** Click **Start Pipeline** on a row (green). The folder is queued, and **one folder runs at a time**. The pipeline has two stages:
+   * **Stage 1, Segmentation:** nnU-Net predicts each frame and writes to `Segmentation/Fold_0/`.
+   * **Stage 2, Temporal postprocessing:** a weighted trailing average over frames (controlled by alpha) writes to `Segmentation/Ensemble/`.
+
+5. **Watch the progress:** Follow the **Segmentation %** and **Postprocessing %** bars and the log.
+
+6. **Confirm it finished:** When Status is **Complete**, the folder is ready for the Single Plant Analysis app.
+
+> **Warning:** Closing the window while a job runs kills the job. A confirmation appears first, and the folder is marked "Error: Terminated" in its metadata so you can click **Resume** later.
+
+### Interface Reference
+
+Hover over any button in the interface to see a tooltip explaining its function.
+
+**Top bar (left to right)**
+
+| Control | What it does |
+|---|---|
+| **Load Experiment** (green) | Add experiment folders (multi-select) |
+| **Remove Experiment** (grey) | Unloads the experiment currently chosen in the *Filter Experiment* dropdown (you must pick one, not "All Experiments"). Asks to confirm. Files untouched |
+| `Experiments: N` label | Count of loaded experiments |
+| `Queue: N \| Processing: …` label | Queue length and current folder |
+| **Alpha: 0.85** (blue) | Opens a numeric dialog (0.00–1.00). Temporal smoothing weight used in postprocessing |
+| **Model:** dropdown | Species model to use |
+| **Fast Mode** (checkbox) | Disables test-time mirroring augmentation. Faster, slightly less accurate |
+| **Hide Empty Folders** (checkbox) | Hides rows with status "No Images" (folders with no png/tif/tiff). Untick to show them again |
+| **Clear Queue** (red) | Drops all pending items |
+| **Conda: ChronoRoot** | Set the conda environment name used for the background process |
+
+**Filter row**
+
+- **Filter Experiment** (dropdown)
+- **Filter Status**: All Status, Not Started, Queued, Segmenting, Stalled, Segmented, Postprocessing, Complete, Different Alpha, Different Model, Error
+
+**Table columns**
+
+Experiment · Folder Name · Images · Segmentation % · Postprocessing % · Model - Alpha · Status · Actions · Remove View · Clear Results
+
+**Per-row buttons**
+
+- **Remove** stops monitoring this folder. Nothing is deleted.
+- **Clear Results** (red) **permanently deletes the folder `Segmentation/`** after a confirmation dialog. Source images are untouched. This cannot be undone.
+
+**Status values and the action offered**
+
+| Status | Meaning | Buttons |
+|---|---|---|
+| Not Started | No results | **Start Pipeline** |
+| Queued | Waiting | **Cancel** |
+| Segmenting | Stage 1 running | **Kill Process** (if started from this window), otherwise "Running…" |
+| Postprocessing | Stage 2 running | **Kill Process** / "Running…" |
+| Stalled | Marked "Started" but no progress update for more than 10 × the average time per image | **Resume** (continues from the processed files list) |
+| Error (Seg) | Stage 1 failed | **Restart Pipeline** or **Resume** |
+| Error (Post) | Stage 2 failed | **Rerun Postprocessing** |
+| Segmented | Stage 1 done, Stage 2 not | **Rerun Postprocessing** |
+| Complete | Both stages done with the current model and alpha | none |
+| Different Alpha | Complete, but done with a different alpha than currently set | **Update Alpha** (reruns Stage 2 only; fast) |
+| Different Model | Complete, but with another model | **Rerun Pipeline** (everything) or **Postproc Only** (keep masks) |
+| Different Model and Alpha | Both differ | Same two buttons as above |
+| No Images | No png/tif/tiff found | none |
+
+**Saved settings:** Conda environment, alpha, model and fast mode are saved to `~/.config/chronoroot/segmentationInterfaceConfig.json` and restored the next time you launch the app.
 
 ## Command-Line Interface (CLI)
 
@@ -124,7 +180,7 @@ For faster processing without the GUI overhead, use the CLI tool `cli.py`. This 
 | `input` | Path to the folder containing PNG images. | **Required** |
 | `--model`, `-m` | The specific model to use (must match a folder in `models/`). | **Required** |
 | `--alpha`, `-a` | Temporal consistency parameter (0.0 - 1.0). | `0.85` (Arabidopsis) `0.60` (Tomato) |
-| `--device` | Computing device to use. | `cuda` |
+| `--device` | Computing device to use (`cuda` or `cpu`). | `cuda` |
 | `--output`, `-o` | Custom output directory. | `input` folder |
 | `--fast` | Enable fast mode (disables test-time augmentation/mirroring). | `False` |
 | `--postprocess-only` | Skip segmentation and run only the temporal post-processing. | `False` |
@@ -174,32 +230,57 @@ python cli.py --help
 
 ## Output Format
 
-The segmentation produces multi-class masks where each pixel value represents a specific plant structure:
+The final outputs are saved in the `Segmentation/` folder within each data directory:
+
+```text
+<folder>/Segmentation/
+    Fold_0/                       raw per-frame predictions (PNG)
+    Ensemble/                     smoothed masks. The Analysis app reads this folder
+    segmentation_metadata.json    status, progress, model, alpha, timestamps, image list
+```
+
+The masks are multi-class, where each pixel value represents a specific plant structure:
 
   * `0`: Background
   * `1`: Main root
-  * `2`: Lateral roots
+  * `2`: Lateral root
   * `3`: Seed
   * `4`: Hypocotyl
-  * `5`: Leaves
+  * `5`: Leaf
   * `6`: Petiole (not available in Tomato model)
-
-The final outputs are saved in the `Segmentation/Ensemble` folder within each data directory.
+  * `7`: Ignore
 
 ## Temporal Post-processing (The "Alpha" Value)
 
-Biological structures don't change drastically from one image to the next. The post-processing step uses this fact to recover from occasional mis-segmentations by applying temporal smoothing across the image sequence.
+Biological structures don't change drastically from one image to the next. The post-processing step uses this fact to recover from occasional mis-segmentations by applying temporal smoothing across the image sequence. It blends each frame's prediction with a running accumulation of earlier frames:
 
-The **`alpha`** value controls this smoothing:
+```text
+accum = α · accum + (1 − α) · new
+```
 
-  * A **higher alpha** (e.g., 0.9) results in more temporal smoothing by memory accumulation, making the segmentation more stable over time. Makes sense for slow-growing roots (e.g., Arabidopsis).
+The **`alpha`** value controls this smoothing. Defaults are **0.85 for Arabidopsis** and **0.60 for Tomato**.
+
+  * A **higher alpha** (e.g., 0.9) trusts history more: the masks are smoother and more stable over time, but slower to react to real growth. Makes sense for slow-growing roots (e.g., Arabidopsis).
   * A **lower alpha** (e.g., 0.5) allows for quicker adaptation to changes, useful for faster-growing plants.
+
+Changing alpha later only needs Stage 2, which is why **Update Alpha** is quick.
 
 Modifications on the post-processing script can allow the usage of different methods if needed. E.g. Tomato contains a different post-processing method that better suits its growth dynamics, as the plant moves faster and has more sudden changes in structure, where it does not stores the previous segmentations but the class presented to have class stability over time.
 
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| "missing PyTorch … monitor mode only" | The conda environment named in the **Conda** button lacks PyTorch. Use the full install, or correct the environment name. |
+| Model dropdown shows "No models found" | Run `./download_weights.sh` in `segmentationApp/`. |
+| Status is Stalled | The process died or hung. Click **Resume**. |
+| Segmentation is very slow | It is running on CPU. Enable **Fast Mode**, or use a CUDA machine. |
+| Closing the window killed my job | This is by design. A confirmation appears first, and the folder is marked "Error: Terminated" in its metadata so you can click **Resume**. |
+| I deleted a Segmentation folder by mistake | **Clear Results** is permanent. Rerun the pipeline. |
+
 ## About the AI Model (nnUNet)
 
-This tool uses **nnUNet** ("no-new-Net"), a powerful, self-configuring framework for biomedical image segmentation. As configured to use with Docker, the nnUNet environment should already be set as "base". If you are running the app in a different Conda environment, ensure that nnUNet is installed and properly configured and set up the environment name in the GUI.
+This tool uses **nnUNet** ("no-new-Net"), a powerful, self-configuring framework for biomedical image segmentation. The GUI runs it in the conda environment named in its **Conda** setting (default `ChronoRoot`). If you use a different environment, ensure that nnUNet is installed and properly configured there, and set the environment name in the GUI.
 
   * **Official nnUNet Repository:** [https://github.com/MIC-DKFZ/nnUNet](https://github.com/MIC-DKFZ/nnUNet)
 
