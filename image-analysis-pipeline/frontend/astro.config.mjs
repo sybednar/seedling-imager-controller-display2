@@ -14,7 +14,6 @@ const base = '/seedling-imager-controller-display2';
 export default defineConfig({
   site: 'https://sybednar.github.io',
   base,
-  // The old Jekyll site served .html URLs; those are static meta-refresh files in public/.
   markdown: { remarkPlugins: [remarkSteps] },
   integrations: [
     starlight({
