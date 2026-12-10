@@ -75,12 +75,18 @@ python run.py
 
    The log shows "Loaded N folder(s) from …".
 
-2. #### Start the alignment
+2. #### Verify the marker detection
+
+   Click **Verify** on a row to scroll through its frames and check that the
+   ArUco marker is detected at the right position. Fix any problems before you
+   align (see Troubleshooting below).
+
+3. #### Start the alignment
 
    For each row, click **Align**. The row becomes **Queued**, then **Aligning**.
    Folders are processed **one at a time**, in the order you queued them.
 
-3. #### Watch the progress
+4. #### Watch the progress
 
    Follow the **Progress** column and the log at the bottom. Progress covers two phases:
 
@@ -89,7 +95,7 @@ python run.py
 
    Frames with no marker are logged as `Warning: no marker detected in <file>`.
 
-4. #### Check the result
+5. #### Check the result
 
    When the row turns **Complete** (green), the aligned images are in
    `<folder>/aligned/`, each renamed `<original name>_aligned.<ext>`.
