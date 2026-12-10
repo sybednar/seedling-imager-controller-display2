@@ -55,9 +55,10 @@ Raw timelapse images (PNG / TIF / TIFF, one folder per plate)
 
 ### Step by step
 1. **Load Folder** (green button, top left). A folder picker opens; you can multi-select. Pick the **parent** folder that holds your plate folders. Every **immediate subfolder** becomes one row in the table (the parent itself is not added). The log shows "Loaded N folder(s) from …".
-2. For each row, click **Align**. The row becomes **Queued**, then **Aligning**. Folders are processed **one at a time**, in the order queued.
-3. Watch the **Progress** column and the log at the bottom. Progress covers two phases: detecting markers (first half), then writing aligned images (second half). Frames with no marker are logged as "Warning: no marker detected in <file>".
-4. When the row turns **Complete** (green), aligned images are in `<folder>/aligned/`, each renamed `<original name>_aligned.<ext>`.
+2. Click **Verify** on a row to scroll through its frames and check that the marker is detected at the right position (the button is enabled only when the folder has images).
+3. For each row, click **Align**. The row becomes **Queued**, then **Aligning**. Folders are processed **one at a time**, in the order queued.
+4. Watch the **Progress** column and the log at the bottom. Progress covers two phases: detecting markers (first half), then writing aligned images (second half). Frames with no marker are logged as "Warning: no marker detected in <file>".
+5. When the row turns **Complete** (green), aligned images are in `<folder>/aligned/`, each renamed `<original name>_aligned.<ext>`.
 
 ### Interface reference
 
@@ -69,7 +70,7 @@ Raw timelapse images (PNG / TIF / TIFF, one folder per plate)
 | `Queue: N \| Idle` label | Number of folders waiting, and which folder is processing |
 | Clear Queue (red) | Removes all *pending* folders from the queue. Does not stop the one running |
 
-**Table columns**: Folder · Images (count of png/tif/tiff) · Aligned (count in `aligned/`) · Progress (bar) · Status · Action · Remove
+**Table columns**: Folder · Images (count of png/tif/tiff) · Aligned (count in `aligned/`) · Progress (bar) · Status · Action · Verify · Remove
 
 **Status values**
 
@@ -83,6 +84,7 @@ Raw timelapse images (PNG / TIF / TIFF, one folder per plate)
 | Error | Worker raised an error (e.g. unreadable image) | **Retry** (orange) |
 | No Images | Folder has no png/tif/tiff | none |
 
+- **Verify** (per row): opens a window to scroll through the frames and check the detected ArUco marker position.
 - **Remove** (per row): stops tracking the folder in the app. Files are not deleted.
 - The table refreshes automatically (about every 1–3 s), so it picks up changes made on disk.
 - Closing the window while a job runs asks "Force quit?"
@@ -100,7 +102,7 @@ The aligned images sit in an `aligned/` subfolder of each plate. The Segmentatio
 | Symptom | Likely cause / fix |
 |---|---|
 | "No ArUco marker detected in the first frame" | Marker missing, occluded or out of focus in frame 1. Crop/re-shoot, or skip alignment |
-| Many "no marker detected" warnings | Marker partly hidden, glare, or wrong dictionary (must be 4×4_1000) |
+| Many "no marker detected" warnings | Marker partly hidden, glare, or wrong dictionary (must be `DICT_4X4_50`, ID 0-6) |
 | Row says "No Images" | Folder holds images in a subfolder, or uses another extension |
 | Row stuck at Error | Check the log for "Failed to read image: <file>"; fix or remove the file, then Retry |
 
