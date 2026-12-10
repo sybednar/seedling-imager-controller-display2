@@ -151,7 +151,6 @@ seedling-imager-controller-display2/        # repository root (Raspberry Pi imag
     ├── installer_conda_linux.sh   # Linux installer
     ├── installer_conda_wsl.sh     # Windows WSL2 installer
     ├── WSL_INSTALL.md             # Windows/WSL setup guide
-    ├── APP_USAGE_GUIDE.md         # How to use each app
     ├── CHANGES.md                 # Log of analysis pipeline fixes
     └── TODO.md                    # Known unfixed issues
 ```
