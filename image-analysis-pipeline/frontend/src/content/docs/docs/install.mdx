@@ -148,15 +148,15 @@ creates native Windows shortcuts that launch the GUI apps.
       `environment.yml` / `environment_no_nnunet.yml`.
    8. **Verify the GPU is actually usable by PyTorch** (Full Node only). This
       is a real check (`torch.cuda.is_available()`), not just the earlier
-      `nvidia-smi` detection. If it fails here, revisit Step 2 before continuing,
-      otherwise segmentation will otherwise silently fall back to CPU.
+      `nvidia-smi` detection. If it fails here, revisit Step 2 before continuing;
+      otherwise segmentation will silently fall back to CPU.
    9. **Download the segmentation model weights** (Full Node only), which pulls your
       fine-tuned Arabidopsis model and syncs any other available models.
    10. **Create Windows shortcuts** on your Desktop and in the Start Menu for
        each installed app (ChronoRoot Analysis, ChronoRoot Image Aligner, and
        ChronoRoot Segmentation if selected). This step calls out to
        `cmd.exe`/`powershell.exe` from within WSL, which requires WSL/Windows
-       interop, which is enabled by default and normally needs no action from
+       interop. Interop is enabled by default and normally needs no action from
        you.
 
 6. #### Launch the App
@@ -277,7 +277,7 @@ term.
    ```
 
    If this doesn't print your GPU info, resolve the driver install first;
-   otherwise segmentation will otherwise silently fall back to CPU.
+   otherwise segmentation will silently fall back to CPU.
 
    If you don't have a GPU, skip this; a CPU-only ("Lite Node") setup works
    fine for analysis-only workflows.

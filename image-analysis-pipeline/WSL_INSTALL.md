@@ -144,6 +144,17 @@ take a few seconds longer while the conda environment activates.
 - **GUI windows never appear** — run `wsl --update` from PowerShell on the
   Windows side, then restart WSL (`wsl --shutdown` from PowerShell, then
   reopen your Linux terminal) and try again.
+- **`$DISPLAY` is completely empty inside WSL despite everything else
+  installing correctly** — run `wsl --list --verbose` on the **Windows** side.
+  The distro may be running as WSL1, which has no GUI/WSLg support and never
+  populates `$DISPLAY`. Fix, from PowerShell:
+
+  ```powershell
+  wsl --set-version <DistroName> 2
+  wsl --shutdown
+  ```
+
+  Then reopen your WSL terminal.
 - **`torch.cuda.is_available()` check fails despite `nvidia-smi` working
   earlier** — this means a GPU is visible to WSL but the installed PyTorch
   build can't use it, usually a driver/CUDA version mismatch. Confirm the
