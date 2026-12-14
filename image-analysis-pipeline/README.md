@@ -116,7 +116,7 @@ chmod +x download_weights.sh
 
 ---
 
-## Other Platforms
+## Installing on Other Platforms
 
 | Platform | Installer |
 |----------|-----------|
