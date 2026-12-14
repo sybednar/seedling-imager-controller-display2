@@ -1,4 +1,4 @@
-# ChronoRoot 2.0 - Segmentation Module
+# Segmentation Module
 
 [![Hugging Face Models](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-yellow)](https://huggingface.co/calvinyong1/arabidopsis-segmentation-model)
 
