@@ -78,7 +78,7 @@ properties.
 ## Bill of materials
 
 See `CAD Files/bill_of_materials.md`, grouped by category (structural and motion
-components, electronics, power, motor, lights, wiring, hardware, ArUco markers, 2020
+components, electronics, power, motor, lights, wiring, hardware, ArUco markers (DICT_4x4_50 IDs 0-6), 2020
 extrusion cut list, camera housing hardware, and controller board connectors).
 
 ## Notes
