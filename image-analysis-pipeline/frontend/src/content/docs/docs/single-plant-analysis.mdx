@@ -564,7 +564,7 @@ Run the [Segmentation app](../segmentation/) first. The video folder needs `Segm
 
 This appears when **Video has ArUco markers** is ticked and you press **Analyze Plant** or **Batch Analyze**. The analysis does not start. The text under that line says which check failed:
 
-- **"No marker was found in the first 20 images."** Only markers with IDs 0–6 from the `DICT_4X4_50` dictionary are detected, and only the first 20 images are scanned. Check that the marker is in view in those frames and is one of those IDs.
+- **"No marker was found in the first 20 images."** Only markers with IDs 0–6 from the `DICT_4X4_50` dictionary are detected, and only the first 20 images are scanned. Check that the marker is in view in those frames and is one of those IDs. Ensure the edges of the marker are clearly visible with a clear contrast between the background and the edges.
 - **"The detected marker is only N px wide (minimum 300 px)…"** The marker is too small in the image for a reliable scale.
 - **"Could not check for an ArUco marker (…)."** The check itself hit an error, shown in the brackets. This box is titled **ArUco detection failed**, and this text appears above the manual calibration line.
 
