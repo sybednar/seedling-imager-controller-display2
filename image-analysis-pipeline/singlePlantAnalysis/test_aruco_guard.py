@@ -106,6 +106,22 @@ class ArucoIdFilterTests(unittest.TestCase):
         self.assertIsNone(aruco_detect(str(self.tmp / "missing.png")))
 
 
+class ArucoRealImageTests(unittest.TestCase):
+    """Crops of real plate images, each readable at only one aprilTagQuadDecimate value."""
+
+    def assert_width(self, name, width):
+        here = os.path.dirname(os.path.abspath(__file__))
+        detection = aruco_detect(os.path.join(here, "test_data", name))
+        self.assertIsNotNone(detection)
+        self.assertAlmostEqual(aruco_get_pixel_size(detection[0]), width, delta=3)
+
+    def test_marker_missed_by_a_full_resolution_quad_search_is_detected(self):
+        self.assert_width("aruco_id2_missed_at_full_res.png", 476)
+
+    def test_marker_missed_by_a_decimated_quad_search_is_detected(self):
+        self.assert_width("aruco_id2_missed_when_decimated.png", 409)
+
+
 class ArucoGuardTests(unittest.TestCase):
     """run.Ui_ChronoRootAnalysis.check_aruco_marker and the analysis() button handler."""
 
