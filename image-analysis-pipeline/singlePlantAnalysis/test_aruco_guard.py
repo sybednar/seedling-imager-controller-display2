@@ -106,6 +106,56 @@ class ArucoIdFilterTests(unittest.TestCase):
         self.assertIsNone(aruco_detect(str(self.tmp / "missing.png")))
 
 
+class ArucoMirroredTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp(prefix="aruco-mirror-"))
+
+    def mirrored(self, markers):
+        path = write_image(self.tmp / "mirrored.png", markers)
+        cv2.imwrite(path, cv2.flip(cv2.imread(path, cv2.IMREAD_GRAYSCALE), 1))
+        return path
+
+    def test_mirrored_marker_is_detected_with_corners_in_image_coordinates(self):
+        # Unflipped, the marker spans x 100..499 of a 2200 px wide canvas, so
+        # mirrored it spans x 1700..2099.
+        detection = aruco_detect(self.mirrored([(D50, 1, 400)]))
+        self.assertIsNotNone(detection)
+        pts = detection[0].reshape(4, 2)
+        np.testing.assert_allclose(pts.min(axis=0), [1700, 100], atol=3)
+        np.testing.assert_allclose(pts.max(axis=0), [2099, 499], atol=3)
+        # Corner 0 stays the marker's own first corner, which mirroring puts top right.
+        np.testing.assert_allclose(pts[0], [2099, 100], atol=3)
+        self.assertAlmostEqual(aruco_get_pixel_size(detection[0]), 400, delta=3)
+
+    def test_mirrored_marker_with_an_ignored_id_is_not_detected(self):
+        self.assertIsNone(aruco_detect(self.mirrored([(D50, 20, 400)])))
+
+    def test_mirrored_search_runs_when_only_an_ignored_id_reads_normally(self):
+        path = write_image(self.tmp / "both.png", [(D50, 20, 400), (D50, 1, 400)])
+        img = cv2.imread(path, cv2.IMREAD_GRAYSCALE)
+        img[:, 540:1100] = cv2.flip(img[:, 540:1100], 1)  # mirror only the second marker
+        cv2.imwrite(path, img)
+        detection = aruco_detect(path)
+        self.assertIsNotNone(detection)
+        self.assertEqual(len(detection), 1)
+
+
+class ArucoRealImageTests(unittest.TestCase):
+    """Crops of real plate images, each readable at only one aprilTagQuadDecimate value."""
+
+    def assert_width(self, name, width):
+        here = os.path.dirname(os.path.abspath(__file__))
+        detection = aruco_detect(os.path.join(here, "test_data", name))
+        self.assertIsNotNone(detection)
+        self.assertAlmostEqual(aruco_get_pixel_size(detection[0]), width, delta=3)
+
+    def test_marker_missed_by_a_full_resolution_quad_search_is_detected(self):
+        self.assert_width("aruco_id2_missed_at_full_res.png", 476)
+
+    def test_marker_missed_by_a_decimated_quad_search_is_detected(self):
+        self.assert_width("aruco_id2_missed_when_decimated.png", 409)
+
+
 class ArucoGuardTests(unittest.TestCase):
     """run.Ui_ChronoRootAnalysis.check_aruco_marker and the analysis() button handler."""
 

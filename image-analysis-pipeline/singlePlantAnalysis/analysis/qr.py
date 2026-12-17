@@ -158,15 +158,52 @@ def get_pixel_size(detection):
     return largo
 
 
-def aruco_detect_full(img):
-    # img: grayscale array. Returns (corners, ids, rejected) exactly as cv2 gives them,
-    # so callers that need IDs or rejected candidates share aruco_detect's settings.
+# Marker IDs printed for plates. Anything else in the frame is a false positive.
+MAX_ARUCO_ID = 6
+
+
+def _has_plate_marker(ids):
+    return ids is not None and bool((ids <= MAX_ARUCO_ID).any())
+
+
+# aprilTagQuadDecimate values, tried in order. Full resolution (0) gives the steadiest
+# widths but often finds no quad around a sharp ~475 px marker. Half resolution (2)
+# finds those, but misses some markers that full resolution reads.
+_QUAD_DECIMATIONS = (0.0, 2.0)
+
+
+def _detect_markers(img):
+    # First decimation that finds a plate marker wins, otherwise the first attempt's result.
     dictionary = aruco.getPredefinedDictionary(aruco.DICT_4X4_50)
     parameters = aruco.DetectorParameters()
     parameters.cornerRefinementMethod = aruco.CORNER_REFINE_APRILTAG
     parameters.aprilTagQuadSigma = 1.0
-    detector = aruco.ArucoDetector(dictionary, parameters)
-    return detector.detectMarkers(img)
+    first = None
+    for decimation in _QUAD_DECIMATIONS:
+        parameters.aprilTagQuadDecimate = decimation
+        result = aruco.ArucoDetector(dictionary, parameters).detectMarkers(img)
+        if _has_plate_marker(result[1]):
+            return result
+        first = first or result
+    return first
+
+
+def aruco_detect_full(img):
+    # img: grayscale array. Returns (corners, ids, rejected) as cv2 gives them,
+    # so callers that need IDs or rejected candidates share aruco_detect's settings.
+    corners, ids, rejected = _detect_markers(img)
+    if _has_plate_marker(ids):
+        return corners, ids, rejected
+    # A sticker seen through its back reads mirrored, which OpenCV does not try.
+    m_corners, m_ids, m_rejected = _detect_markers(cv2.flip(img, 1))
+    if not _has_plate_marker(m_ids):
+        return corners, ids, rejected
+    # Back to this image's coordinates. Corner order stays the marker's own, so it
+    # runs counter-clockwise here (matters for pose estimation, not for side length).
+    mirror = np.array([-1, 1], np.float32)
+    offset = np.array([img.shape[1] - 1, 0], np.float32)
+    unflip = lambda quads: tuple(q * mirror + offset for q in quads)
+    return unflip(m_corners), m_ids, unflip(m_rejected)
 
 
 def aruco_detect(inputImage):
@@ -177,7 +214,7 @@ def aruco_detect(inputImage):
     if ids is None or len(ids) == 0:
         return None
     
-    keep = [c for c, i in zip(corners,ids.ravel()) if i <= 6]
+    keep = [c for c, i in zip(corners,ids.ravel()) if i <= MAX_ARUCO_ID]
     
     return tuple(keep) or None
 

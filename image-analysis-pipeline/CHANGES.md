@@ -1,3 +1,22 @@
+# Changes — 2026-12-17
+
+## Mirrored ArUco markers are detected
+
+- **Bug:** a marker that appears mirrored (sticker seen through its back) was never detected,
+  because OpenCV does not try mirrored patterns.
+- **Fix:** when no ID 0-6 reads normally, `aruco_detect_full` searches the flipped image and
+  maps the corners back. Corner order stays the marker's own, so it runs counter-clockwise.
+- A frame with no marker now takes four detection passes.
+
+## ArUco markers missed by the detector
+
+- **Bug:** AprilTag corner mode searched only at full resolution and often found no marker
+  in frames where it was plainly visible (3 of the first 20 on one plate).
+- **Fix:** `aruco_detect_full` retries at half resolution (`aprilTagQuadDecimate = 2`) when the
+  full-resolution pass finds no ID 0-6. Full resolution stays first: it gives steadier widths,
+  and on one July plate half resolution alone found nothing.
+- A frame with no marker now takes two detection passes.
+
 # Changes — 2026-12-07
 
 ## Batch Analyze removes tiny boxes nested inside another box
