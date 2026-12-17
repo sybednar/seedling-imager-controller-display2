@@ -42,9 +42,9 @@ workflows.
 folders and rename them into nnU-Net's case convention — for this project that's
 `{CASE_ID}_0000.png` (image) and `{CASE_ID}.png` (mask), **not** `.nii.gz` —
 `dataset.json` declares `"file_ending": ".png"`. `.nii.gz` only appears
-transiently, as the format ITK-SNAP needs for manual mask editing (Step 4), not
+transiently, as the format ITK-SNAP needs for manual mask editing (Step 3), not
 the format nnU-Net actually trains on. Move the renamed files into `imagesTr`
-and `labelsTr`. See Step 5 below for adding incremental correction cases to an
+and `labelsTr`. See Step 4 below for adding incremental correction cases to an
 existing dataset, or "Full Retrain from Scratch" for building one from a fresh
 download.
 
@@ -54,7 +54,7 @@ Copy the matching template from `trainerOrganization/` —
 actual filenames in this repo) — rename the copy to `dataset.json`, and update
 `numTraining` to match your actual case count. This template-copy path applies
 when starting a dataset from scratch ("Full Retrain from Scratch" below); the
-incremental fine-tuning workflow (Step 5) instead updates `numTraining` in
+incremental fine-tuning workflow (Step 4) instead updates `numTraining` in
 place on the dataset's existing `dataset.json`.
 
 **3. Data splitting.** To prevent the model from memorizing plate geometry
@@ -65,7 +65,7 @@ forcing certain folders — e.g. any tagged `MultipleVids` — into training, an
 generating a `splits_final.json`. **This file must be manually copied** to
 `nnUNet_preprocessed/DatasetXXX/splits_final.json` before training starts —
 nnU-Net does not do this for you, and without it silently auto-generates its own
-random split instead (see Step 6 below for why that's a problem specifically
+random split instead (see Step 5 below for why that's a problem specifically
 when adding correction cases, and how to force them into training deliberately).
 
 ## Step 1 — Download the Training Dataset
@@ -96,7 +96,7 @@ nnUNet_raw/Dataset789_ChronoRoot2/
 ```
 
 If you're fine-tuning rather than training from scratch, also grab the
-original `splits_final.json` — see Step 6.
+original `splits_final.json` — see Step 5.
 
 ## Step 2 — Identify Failure Frames and Locate Their Masks
 
@@ -115,7 +115,7 @@ The existing segmentation masks (your silver standard) are already at:
 These pre-filled masks are your starting point for correction in ITK-SNAP — you
 only need to repaint the wrong regions, not label the entire image from scratch.
 
-## Step 4 — Correct Labels in ITK-SNAP
+## Step 3 — Correct Labels in ITK-SNAP
 
 1. Open the original image and its corresponding segmentation mask in ITK-SNAP.
 2. ITK-SNAP works in NIfTI format (`.nii.gz`) — convert your PNGs first using
@@ -127,7 +127,7 @@ only need to repaint the wrong regions, not label the entire image from scratch.
 Focus corrections on the hypocotyl region only. You do not need to re-annotate
 the rest of the image.
 
-## Step 5 — Organize New Cases for nnUNet
+## Step 4 — Organize New Cases for nnUNet
 
 Use the ChronoRoot Jupyter notebooks (`trainerOrganization/`) to:
 - Convert corrected NIfTI masks back to PNG
@@ -147,7 +147,7 @@ Use the ChronoRoot Jupyter notebooks (`trainerOrganization/`) to:
 - Copy the new files into `nnUNet_raw/Dataset789_ChronoRoot2/imagesTr/` and `labelsTr/`
 - Update `numTraining` in `dataset.json` to reflect the new total
 
-## Step 6 — Merge Correction Cases into the Original Validation Split (splits_final.json)
+## Step 5 — Merge Correction Cases into the Original Validation Split (splits_final.json)
 
 The original `splits_final.json` from the base training run (the file assigning
 cases to train/val for each fold) is archived on HuggingFace alongside the
@@ -166,7 +166,7 @@ nnUNet falls back to auto-generating a random 5-fold split across **all** cases
 cases could by chance land in fold 0's validation set instead of its training
 set — i.e. not actually influence the fine-tuned weights.
 
-This fine-tuning workflow only ever trains fold 0 (Step 10) — `nnUNet_wrapper.py`
+This fine-tuning workflow only ever trains fold 0 (Step 9) — `nnUNet_wrapper.py`
 only ever loads fold 0 at inference — so you only need fold 0's entry from the
 downloaded file, with your correction cases merged into its `train` list; the
 other 4 folds it contains can be dropped. Run this **locally**, next to your
@@ -197,7 +197,7 @@ json.dump(splits, open(out_path, 'w'), indent=2)
 "
 ```
 
-This merge step only matters if `case_mapping.json` (produced in Step 5)
+This merge step only matters if `case_mapping.json` (produced in Step 4)
 exists — it's what identifies which case IDs are new corrections versus
 original base cases. If you're not tracking that, you can skip it and use
 fold 0 of the downloaded `splits_final.json` as-is — though then your
@@ -238,7 +238,7 @@ above, move that video's cases out of `new_cases` and into `val` instead of `tra
 "Full Retrain from Scratch" below, which trains all 5 folds from scratch rather
 than warm-starting a single fold from the existing checkpoint.
 
-## Step 7 — Transfer Files to the VM
+## Step 6 — Transfer Files to the VM
 
 Reuse the existing model's plans and fingerprint instead of letting nnUNet
 regenerate them — otherwise nnUNet may pick a different network configuration
@@ -270,10 +270,10 @@ contain, before transfer:
 |---|---|
 | `dataset_fingerprint.json` | copied from `segmentationApp/models/Arabidopsis/dataset_fingerprint.json` |
 | `nnUNetResEncUNetMPlans.json` | copied from `segmentationApp/models/Arabidopsis/plans.json`, **renamed** (matches the `plans_name` field inside the file) |
-| `splits_final.json` | generated in Step 6 |
+| `splits_final.json` | generated in Step 5 |
 | `dataset.json` | copied from the `nnUNet_raw/Dataset789_ChronoRoot2/dataset.json` you're also transferring — nnUNet expects a copy of it here too (normally done automatically by `plan_and_preprocess`, which this workflow skips since we reuse an existing plan instead) |
 
-## Step 8 — Set Up nnUNetv2 on the VM
+## Step 7 — Set Up nnUNetv2 on the VM
 
 Run these **on the VM** (bash):
 
@@ -326,7 +326,7 @@ Run these **on the VM** (bash):
    First should show `imagesTr`, `labelsTr`, `dataset.json`; second should show
    `dataset_fingerprint.json`, `nnUNetResEncUNetMPlans.json`, `splits_final.json`.
 
-## Step 9 — Preprocess New Cases
+## Step 8 — Preprocess New Cases
 
 Run **on the VM**. This prepares all cases (old + new) using the transferred
 plans, rather than generating a new (potentially incompatible) configuration.
@@ -340,13 +340,13 @@ original model's `plans_name`), so without this flag preprocessing fails with
 nnUNetv2_preprocess -d 789 -plans_name nnUNetResEncUNetMPlans -c 2d --verify_dataset_integrity
 ```
 
-## Step 10 — Fine-tune Fold 0
+## Step 9 — Fine-tune Fold 0
 
 Only fold 0 is needed because the inference code in `nnUNet_wrapper.py` loads
 only fold 0.
 
 Run **on the VM**, using `--pretrained_weights` to warm-start from the existing
-final checkpoint. `-p` needs the same plans identifier as Step 9, for the same
+final checkpoint. `-p` needs the same plans identifier as Step 8, for the same
 reason:
 
 ```bash
@@ -362,7 +362,7 @@ interrupted mid-training (it looks for `checkpoint_latest.pth`). Don't use `--c`
 against the original `checkpoint_final.pth` — nnUNet treats a `checkpoint_final.pth`
 as "training already complete" and won't continue from it.
 
-## Step 11 — Replace the Model Checkpoint
+## Step 10 — Replace the Model Checkpoint
 
 `nnUNet_wrapper.py:71` hardcodes `checkpoint_name='checkpoint_final.pth'` — the
 inference code will only load a file with that exact name, regardless of how
@@ -388,7 +388,7 @@ Back up the old checkpoint first in case you need to roll back.
 
 ## Alternative: Full Retrain from Scratch
 
-Use this instead of Steps 6–11 above when you're not warm-starting from an existing
+Use this instead of Steps 5–10 above when you're not warm-starting from an existing
 checkpoint — e.g. training a brand-new model, adding a new class, or making a large
 enough data change that reusing the base model's plans/fingerprint no longer makes
 sense. This is nnUNet's standard (non-fine-tuning) workflow: fresh
@@ -423,7 +423,7 @@ you run `plan_and_preprocess`.
 
 ### Plan, Preprocess, and Train
 
-Run on the VM (see Step 8 above for environment setup):
+Run on the VM (see Step 7 above for environment setup):
 
 ```bash
 nnUNetv2_plan_and_preprocess -d [DATASET_ID] -c 2d
