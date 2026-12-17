@@ -191,7 +191,19 @@ def _detect_markers(img):
 def aruco_detect_full(img):
     # img: grayscale array. Returns (corners, ids, rejected) as cv2 gives them,
     # so callers that need IDs or rejected candidates share aruco_detect's settings.
-    return _detect_markers(img)
+    corners, ids, rejected = _detect_markers(img)
+    if _has_plate_marker(ids):
+        return corners, ids, rejected
+    # A sticker seen through its back reads mirrored, which OpenCV does not try.
+    m_corners, m_ids, m_rejected = _detect_markers(cv2.flip(img, 1))
+    if not _has_plate_marker(m_ids):
+        return corners, ids, rejected
+    # Back to this image's coordinates. Corner order stays the marker's own, so it
+    # runs counter-clockwise here (matters for pose estimation, not for side length).
+    mirror = np.array([-1, 1], np.float32)
+    offset = np.array([img.shape[1] - 1, 0], np.float32)
+    unflip = lambda quads: tuple(q * mirror + offset for q in quads)
+    return unflip(m_corners), m_ids, unflip(m_rejected)
 
 
 def aruco_detect(inputImage):
