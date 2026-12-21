@@ -1,6 +1,8 @@
+import os
 import sys
 from PyQt5.QtWidgets import QApplication
 from PyQt5.QtCore import QTimer
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from run import AlignWorker
 
 def on_progress(current, total, msg):

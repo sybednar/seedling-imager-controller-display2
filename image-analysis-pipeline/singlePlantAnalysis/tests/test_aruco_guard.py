@@ -4,7 +4,7 @@ Tests for the ArUco ID filter (analysis/qr.py) and the GUI guard on the analysis
 
 Run from singlePlantAnalysis/ in the ChronoRoot env (needs cv2 and PyQt5; no pytest needed):
 
-    python -m unittest test_aruco_guard -v
+    python -m unittest tests.test_aruco_guard -v
 """
 import os
 import sys
@@ -17,7 +17,7 @@ from unittest import mock
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 _HOME = tempfile.mkdtemp(prefix="aruco-guard-home-")
 os.environ["HOME"] = _HOME
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import cv2
 import numpy as np

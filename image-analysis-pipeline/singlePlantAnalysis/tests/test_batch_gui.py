@@ -4,7 +4,7 @@ Tests for the Tab 1 "Batch Analyze" button and the validation it shares with
 
 Run from singlePlantAnalysis/ in the ChronoRoot env:
 
-    python -m unittest test_batch_gui -v
+    python -m unittest tests.test_batch_gui -v
 """
 import os
 import sys
@@ -16,7 +16,7 @@ from unittest import mock
 # Headless Qt, and a throwaway HOME so importing run.py cannot touch ~/.config/chronoroot.
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
 os.environ["HOME"] = tempfile.mkdtemp(prefix="batch-gui-home-")
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from PyQt5 import QtCore, QtWidgets
 

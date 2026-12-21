@@ -1,6 +1,6 @@
 """The processing limit (days) must follow the capture interval (timeStep).
 
-Run from singlePlantAnalysis/: python -m unittest test_processing_limit -v
+Run from singlePlantAnalysis/: python -m unittest tests.test_processing_limit -v
 """
 import unittest
 from unittest import mock

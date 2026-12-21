@@ -76,5 +76,5 @@ Segment the `<plate>/aligned` folder next, then point the Analysis app's
 - `run.py`: the GUI and the worker queue
 - `process.py`: marker detection and the alignment shift
 - `verify_window.py`: the frame-by-frame detection viewer
-- `test_worker.py`: manual PyQt script with a hardcoded local dataset path; edit
+- `tests/test_worker.py`: manual PyQt script with a hardcoded local dataset path; edit
   the path before running it
